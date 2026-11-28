@@ -1,1 +1,28 @@
-{"name":"equity-carry","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"node server.mjs","build":"vite build && node scripts/build-worker.mjs","test":"node --test tests/*.test.mjs","test:browser":"node tests/browser.mjs"},"dependencies":{"react":"^19.2.0","react-dom":"^19.2.0","lucide-react":"^0.468.0","viem":"^2.58.8"},"devDependencies":{"vite":"^6.4.1","@vitejs/plugin-react":"^4.7.0","esbuild":"^0.25.0","@playwright/test":"^1.58.0"}}
+{
+  "name": "equity-carry",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "vite build && node scripts/build-worker.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test:live-browser": "node tests/live-browser.mjs",
+    "test:fork": "node scripts/verify-live-fork.mjs",
+    "test:spot-browser": "node tests/spot-browser-fork.mjs"
+  },
+  "dependencies": {
+    "@nktkas/hyperliquid": "0.32.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "esbuild": "^0.25.0",
+    "vite": "^6.4.1"
+  }
+}

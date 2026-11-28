@@ -1,4 +1,6 @@
-import { createPublicClient, http, parseAbi } from 'viem';
+import {liveApi} from './live-data.mjs';
+import {parseAbi} from 'viem';
+import {elysiumClient as client} from './elysium-client.mjs';
 import { ASSETS, RPC, GATEWAY, USDC } from './registry.mjs';
 const cache = new Map();
 export async function cached(key, ttl, fn) {
@@ -10,7 +12,6 @@ export async function cached(key, ttl, fn) {
 }
 async function json(url, body){const r=await fetch(url,{method:body?'POST':'GET',headers:{'accept':'application/json',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(14000)});if(!r.ok)throw Error(`Data provider returned ${r.status}`);return r.json();}
 const info=body=>json('https://api.hyperliquid.xyz/info',body);
-const client=createPublicClient({transport:http(RPC,{timeout:12000,retryCount:0})});
 const gatewayAbi=parseAbi(['function calculateL2TokenAddress(address) view returns (address)']);
 const num=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))?Number(x):null;
 const safe=async(fn,fallback)=>{try{return await fn();}catch{return fallback;}};
@@ -61,13 +62,14 @@ export async function detail(id){const a=asset(id);const [m,book,h]=await Promis
 const headers={'content-type':'application/json;charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
 export async function api(request){
  const u=new URL(request.url);if(!u.pathname.startsWith('/api/'))return null;
- if(request.method!=='GET')return Response.json({error:'Read-only research API'},{status:405,headers});
+ if(request.method!=='GET')return Response.json({error:'Read-only data API; transactions are signed in the browser'},{status:405,headers});
  try{let value;
- if(u.pathname==='/api/health')value={ok:true,mode:'paper-only',version:'1.0.0'};
+ if(u.pathname==='/api/health')value={ok:true,mode:'wallet-trading',version:'2.0.0'};
+ else if(u.pathname.startsWith('/api/live/')){value=await liveApi(u);if(value===null)return Response.json({error:'Not found'},{status:404,headers});}
  else if(u.pathname==='/api/markets')value=await markets();
  else if(u.pathname==='/api/detail')value=await detail(u.searchParams.get('asset'));
  else if(u.pathname==='/api/history')value={records:await history(u.searchParams.get('asset'),u.searchParams.get('start'),u.searchParams.has('end')?u.searchParams.get('end'):Date.now())};
  else return Response.json({error:'Not found'},{status:404,headers});
  return Response.json(value,{headers});
- }catch(e){return Response.json({error:e.message==='Unknown market'||e.message.startsWith('History must')?e.message:'Market data is temporarily unavailable. Try again shortly.'},{status:400,headers});}
+ }catch(e){return Response.json({error:u.pathname.startsWith('/api/live/')?(e.shortMessage||e.message).slice(0,180):e.message==='Unknown market'||e.message.startsWith('History must')?e.message:'Market data is temporarily unavailable. Try again shortly.'},{status:400,headers});}
 }

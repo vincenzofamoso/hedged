@@ -1,8 +1,8 @@
 # Equity Carry
 
-Elysium spot + Hyperliquid equity-perpetual research, with live funding, explicit execution assumptions and a local paper portfolio.
+Elysium spot + Hyperliquid equity-perpetual research and wallet trading, with live funding, execution reviews and a separate local paper portfolio.
 
-**This release does not deposit, custody or trade real funds.** It measures a proposed strategy; it does not claim verified profitable execution.
+**Live trading uses real funds through the connected wallet.** It supports separate Elysium stock swaps and Hyperliquid short hedges. Equity Carry never holds keys or custody. No profitability is promised; the two legs are not atomic.
 
 ## Run
 
@@ -12,11 +12,14 @@ Node 22+, `npm ci`, then `npm run dev` at http://127.0.0.1:4178.
 - `npm run test:browser` — Playwright workflow and responsive checks; dev server must be running. Uses an installed Chromium, or Playwright's default browser elsewhere.
 - `npm run build` — frontend + deployable Worker under `dist/server/index.js`.
 
-No API keys or wallets are required. Outbound HTTPS to Hyperliquid, DexScreener, Backed and the Elysium RPC is required for live data. Offline/error states never insert fabricated quotes.
+Research needs no wallet. Live trading requires an injected EVM wallet, funded Elysium balances and Hyperliquid XYZ collateral. No server signer or API key is used. Outbound HTTPS to Hyperliquid, DexScreener, Backed and the Elysium RPC is required for live data. Offline/error states never insert fabricated quotes.
 
 ## Features
 
 - NVDA and MU wrapped-token bridge mapping and issuer-ratio validation.
+- Wallet-selected stock purchases/sales through pinned Uniswap V4 contracts, exact allowances, expiring Permit2 permissions and slippage bounds.
+- Hyperliquid HIP-3 short hedges sized to actual holdings, isolated 2× leverage, reduce-only close, partial fills and uncertain-result reconciliation.
+- Actual venue balances, fills, funding payments and exportable local operation history.
 - SPY and QQQ proxy markets, explicitly excluded from paper entries.
 - Interactive 24-hour / seven-day funding chart and heatmap with keyboard hour inspection and explicit missing observations.
 - Capital-allocation ring, funding scenario comparison and reconciled cost breakdown.
@@ -30,8 +33,16 @@ See [architecture and limitations](docs/architecture.md) and [design reference](
 
 ## ExitPump deployment
 
-Public research app: https://exitpump.net/equic/ . The earlier Sites deployment remains separate.
+Public app: https://exitpump.net/equic/ . The earlier Sites deployment remains separate.
 
 `deploy/node-server.mjs` serves the same bundled Worker behind the `/equic/` prefix on loopback. Frontend assets and API calls use relative URLs, so the app also remains compatible with root hosting. `deploy/` contains the versioned systemd, Nginx and luma-deploy configuration. Deploy pushed commits with `sudo luma-deploy deploy equity-carry <full-sha>`.
 
 Paper portfolios remain browser-local and are origin-specific. To move a portfolio from the earlier Sites URL, export it there and import it on ExitPump.
+
+## Live execution verification
+
+- `node tests/live-browser.mjs` — mocked wallet and exchange: signed payloads, partial fills, reduced residual hedges, closing, rejection, reload and reconciliation.
+- `node scripts/verify-live-fork.mjs` — NVDA and MU full stock round trips on an isolated Anvil fork at loopback port 18546. Refuses non-Anvil providers.
+- `node tests/spot-browser-fork.mjs` — browser approvals, swaps and receipts against that local fork; no production broadcast.
+
+See [live execution design and boundaries](docs/live-execution.md). No funded mainnet trade was made during development.
