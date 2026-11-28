@@ -12,7 +12,7 @@ Node 22+, `npm ci`, then `npm run dev` at http://127.0.0.1:4178.
 - `npm run test:browser` — Playwright workflow and responsive checks; dev server must be running. Uses an installed Chromium, or Playwright's default browser elsewhere.
 - `npm run build` — frontend + deployable Worker under `dist/server/index.js`.
 
-Research needs no wallet. Live trading requires an injected EVM wallet, funded Elysium balances and Hyperliquid XYZ collateral. No server signer or API key is used. Outbound HTTPS to Hyperliquid, DexScreener, Backed and the Elysium RPC is required for live data. Offline/error states never insert fabricated quotes.
+Research needs no wallet. Live trading requires an injected EVM wallet, funded Elysium balances and Hyperliquid XYZ collateral. No server signer or infrastructure API key is used. Each Hyperliquid action uses a wallet-authorized, five-minute, one-use API wallet held only in browser memory. Outbound HTTPS to Hyperliquid, DexScreener, Backed and the Elysium RPC is required for live data. Offline/error states never insert fabricated quotes.
 
 ## Features
 

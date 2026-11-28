@@ -1,5 +1,6 @@
 import {createPublicClient,createWalletClient,http,custom,defineChain,encodeFunctionData,decodeEventLog,formatUnits,isAddress} from 'viem';
 import {ExchangeClient,HttpTransport} from '@nktkas/hyperliquid';
+import {generatePrivateKey,privateKeyToAccount} from 'viem/accounts';
 import {RPC} from './registry.mjs';
 import {CONTRACTS,erc20,permitAbi,swapCall,assertReview,orderOutcome} from './live-core.mjs';
 export const chain=defineChain({id:99901,name:'Elysium',nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18},rpcUrls:{default:{http:[RPC]}},blockExplorers:{default:{name:'Elysium',url:'https://elysium.kinetiq.xyz/explorer'}}});
@@ -23,12 +24,35 @@ export async function reconcileEvm(entry,wait=false,manualHash){const hash=manua
  if(receipt.status==='success'&&entry.step==='swap'&&received<BigInt(entry.minimum))throw Error('Receipt output does not match the approved minimum. Manual investigation required');
  return record({...entry,hash,state:receipt.status==='success'?'confirmed':'reverted',received:entry.step==='swap'?formatUnits(received,entry.side==='buy'?18:6):undefined,gasCost:formatUnits(receipt.gasUsed*receipt.effectiveGasPrice,18)});
 }
-export async function sendPerp(provider,review){assertReview(review,review.address);await assertWallet(provider,review.address);const wallet=createWalletClient({account:review.address,transport:custom(provider,{retryCount:0})});let broadcast=false;
- const raw=new HttpTransport({timeout:20000});const transport={isTestnet:false,async request(endpoint,payload,signal){assertReview(review,review.address);await assertWallet(provider,review.address);broadcast=true;record({...entry,state:'pending'});return raw.request(endpoint,payload,signal);}};
- const entry={id:crypto.randomUUID(),kind:'perp',asset:review.asset,address:review.address,step:review.step,at:Date.now(),expiresAt:review.expiresAt,state:'signing',cloid:review.order?.c,size:review.order?.s};record(entry);
- const checkedWallet={...wallet,async signTypedData(args){assertReview(review,review.address);await assertWallet(provider,review.address);return wallet.signTypedData(args);}};
- const ex=new ExchangeClient({transport,wallet:checkedWallet,defaultExpiresAfter:review.expiresAt});
- try{const response=review.step==='leverage'?await ex.updateLeverage({asset:review.assetId,isCross:false,leverage:2}):await ex.order({orders:[review.order],grouping:'na'});const outcome=review.step==='leverage'?{state:'confirmed'}:orderOutcome(response,review.order.s);return record({...entry,...outcome});}catch(e){return record({...entry,state:!broadcast?'rejected':'unknown',message:!broadcast?'Signature cancelled or expired. No order sent.':'Response uncertain. Check venue status before another order.'});}
+export async function sendPerp(provider,review,preflight=async()=>{}){
+ assertReview(review,review.address);await assertWallet(provider,review.address);
+ const initialChain=await provider.request({method:'eth_chainId'});
+ const guard=async()=>{assertReview(review,review.address);await assertWallet(provider,review.address);if(await provider.request({method:'eth_chainId'})!==initialChain)throw Error('Network changed. Review again.');};
+ const wallet=createWalletClient({account:review.address,transport:custom(provider,{retryCount:0})});
+ let temporary=privateKeyToAccount(generatePrivateKey()),broadcast=false;
+ const agentExpiresAt=Date.now()+300000;
+ let entry={id:crypto.randomUUID(),kind:'perp',asset:review.asset,address:review.address,step:'authorize',at:Date.now(),expiresAt:agentExpiresAt,state:'signing',agentAddress:temporary.address,agentExpiresAt};record(entry);
+ const raw=new HttpTransport({timeout:20000});
+ const transport={isTestnet:false,async request(endpoint,payload,signal){await guard();broadcast=true;record({...entry,state:'pending'});return raw.request(endpoint,payload,signal);}};
+ const checkedWallet={...wallet,async signTypedData(args){await guard();return wallet.signTypedData(args);}};
+ try{
+  // MetaMask requires typed-data chain ID to match its active chain. ApproveAgent
+  // uses that chain, while the one-use API wallet signs the required 1337 domain.
+  const master=new ExchangeClient({transport,wallet:checkedWallet});
+  await master.approveAgent({agentAddress:temporary.address,agentName:`EquityCarry valid_until ${agentExpiresAt}`});
+  record({...entry,state:'confirmed',message:'Temporary API wallet authorized for this reviewed action; key is never persisted.'});
+  const registered=await getLive('live/agents',{address:review.address});
+  const grant=registered.find(x=>x.address?.toLowerCase()===temporary.address.toLowerCase());
+  if(!grant||!Number.isFinite(Number(grant.validUntil))||Number(grant.validUntil)>agentExpiresAt+1000||Number(grant.validUntil)<Date.now())throw Error('Temporary API-wallet expiration could not be verified. No trade sent. Manage permissions in Hyperliquid.');
+  await guard();await preflight();
+  entry={id:crypto.randomUUID(),kind:'perp',asset:review.asset,address:review.address,step:review.step,at:Date.now(),expiresAt:review.expiresAt,state:'signing',cloid:review.order?.c,size:review.order?.s,agentAddress:temporary.address};broadcast=false;record(entry);
+  const ex=new ExchangeClient({transport,wallet:temporary,defaultExpiresAfter:review.expiresAt});
+  const response=review.step==='leverage'?await ex.updateLeverage({asset:review.assetId,isCross:false,leverage:2}):await ex.order({orders:[review.order],grouping:'na'});
+  const outcome=review.step==='leverage'?{state:'confirmed'}:orderOutcome(response,review.order.s);return record({...entry,...outcome});
+ }catch(e){
+  const saved=ledger().find(x=>x.id===entry.id);if(saved?.state==='confirmed')throw e;
+  const rejected=!broadcast||e.name==='ApiRequestError';return record({...entry,state:rejected?'rejected':'unknown',message:rejected?(e.shortMessage||e.message||'Signature cancelled').slice(0,180):'Response uncertain. Reconcile before another operation.'});
+ }finally{temporary=null;}
 }
-export async function reconcilePerp(entry){if(entry.step==='leverage'){const a=await getLive('live/account',{asset:entry.asset,address:entry.address});if(a.active?.leverage?.type==='isolated'&&Number(a.active.leverage.value)===2)return record({...entry,state:'confirmed'});if(Date.now()>entry.expiresAt+30000)return record({...entry,state:'expired',message:'Settings request expired. A fresh leverage review is required before opening.'});throw Error('Waiting for leverage confirmation');}
+export async function reconcilePerp(entry){if(entry.step==='authorize'){const grants=await getLive('live/agents',{address:entry.address});const found=grants.find(g=>g.address?.toLowerCase()===entry.agentAddress.toLowerCase());if(found)return record({...entry,state:'confirmed',message:'Authorization confirmed. The one-use key was discarded; review a new action.'});if(Date.now()>entry.agentExpiresAt+30000)return record({...entry,state:'expired',message:'Authorization expired; no reusable key was stored.'});throw Error('Authorization not yet found. Wait for confirmation or expiration.');}if(entry.step==='leverage'){const a=await getLive('live/account',{asset:entry.asset,address:entry.address});if(a.active?.leverage?.type==='isolated'&&Number(a.active.leverage.value)===2)return record({...entry,state:'confirmed'});if(Date.now()>entry.expiresAt+30000)return record({...entry,state:'expired',message:'Settings request expired. A fresh leverage review is required before opening.'});throw Error('Waiting for leverage confirmation');}
  const r=await getLive('live/order',{address:entry.address,cloid:entry.cloid});if(r.status==='unknownOid')throw Error('Order not indexed yet. Submission remains unresolved; do not resubmit. Check Hyperliquid order history.');const o=r.order;if(!o||o.order?.cloid!==entry.cloid)throw Error('Order identity mismatch');if(o.status==='open')throw Error('Order is still open; manage it in Hyperliquid before proceeding');const terminal=['filled','canceled','rejected','marginCanceled','vaultWithdrawalCanceled','openInterestCapCanceled','selfTradeCanceled','reduceOnlyCanceled','siblingFilledCanceled','delistedCanceled','scheduledCancel'];if(!terminal.includes(o.status))throw Error(`Venue status ${o.status}; manual review needed`);return record({...entry,state:o.status,message:'Reconciled with Hyperliquid. Refresh balances for actual remaining exposure.'});}

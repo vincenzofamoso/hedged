@@ -12,7 +12,7 @@ Quotes use eth_call of the V4 quoter at a specific block. Stock references from 
 
 ## Hyperliquid execution
 
-SDK: pinned `@nktkas/hyperliquid` 0.32.0. EIP-712 signing uses the connected wallet, never a generated trading key. Asset IDs are derived from perpDexs plus exact xyz metadata: `100000 + dexIndex * 10000 + marketIndex` (not the base-perp index). Mainnet actions carry short expiry and unique 128-bit client order IDs. No builder fee or vault delegation is added.
+SDK: pinned `@nktkas/hyperliquid` 0.32.0. The connected wallet signs an explicit five-minute API-wallet authorization on its active chain. Each reviewed action uses a fresh browser-memory key, authorized under the fixed `EquityCarry` name; matching prior named grants are replaced. The key is discarded after the single reviewed action and is never persisted or sent to the server. Venue grant expiration is checked before execution. API wallets can trade/manage positions but cannot withdraw. The user sees this permission in the review. Asset IDs are derived from perpDexs plus exact xyz metadata: `100000 + dexIndex * 10000 + marketIndex` (not the base-perp index). MetaMask rejects L1 typed-data domain 1337 on Elysium. The main-wallet ApproveAgent signature uses its actual chain; the ephemeral API wallet signs the required L1 domain 1337. Mainnet actions carry short expiry and unique 128-bit client order IDs. No builder fee or vault delegation is added.
 
 https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/asset-ids
 https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/exchange-endpoint
@@ -20,7 +20,7 @@ https://github.com/nktkas/hyperliquid
 
 Open size = floor-to-lot(stock balance × current wrapper ratio − existing short). Existing longs or outstanding orders block a new hedge. New hedges use isolated 2× leverage, with an explicit separate settings signature. Margin capacity is checked against XYZ account withdrawable collateral and activeAssetData. IOC limits are rounded toward the market, never beyond reviewed slippage, and bounded depth must cover size. Closing is buy/reduce-only. HTTP success is not interpreted as execution: nested rejection, partial fill and full fill are distinct.
 
-Balances/orders/settings are refreshed before submission and compared with the review snapshot. Account changes invalidate reviews. Local Web Locks prevent two tabs submitting simultaneously. A browser-local journal is persisted before requesting signatures; unknown submissions lock further operations. EVM hashes can be reconciled manually against exact transaction identity; Hyperliquid orders reconcile using client order IDs. An unknownOid is not treated as evidence of failure. Users must not clear journal state to retry an uncertain transaction.
+Balances/orders/settings are refreshed before submission and compared with the review snapshot. Account changes invalidate reviews. Local Web Locks prevent two tabs submitting simultaneously. A browser-local journal is persisted before requesting signatures; unknown submissions lock further operations. EVM hashes can be reconciled manually against exact transaction identity; confirmed replacement/cancellation transactions must consume the same wallet nonce. API-wallet authorizations reconcile against extraAgents and their expiry; Hyperliquid orders reconcile using client order IDs. An unknownOid is not treated as evidence of failure. Users must not clear journal state to retry an uncertain transaction.
 
 ## Practical boundaries
 
@@ -30,4 +30,4 @@ The stock pools are thin, public RPCs can rate-limit, hooks and venues can rejec
 
 ## Validation boundary
 
-Unit tests cover bounds, pool identity, calldata, HIP-3 IDs, precision, expiry and outcomes. Browser fixtures exercise real SDK typed-data signatures against a deterministic test key with the exchange fully intercepted. An isolated Anvil fork exercises both stock routes end to end and the full browser approval/swap/receipt lifecycle. No production funds, signatures or transactions are used by these tests. A funded real-money Hyperliquid trade has not been performed by the developer.
+Unit tests cover bounds, pool identity, calldata, HIP-3 IDs, precision, expiry and outcomes. Browser fixtures enforce the same chain-ID constraint as MetaMask, exercise main-wallet authorization with a deterministic test key, and recover each L1 signature against its freshly approved API wallet, with the exchange fully intercepted. An isolated Anvil fork exercises both stock routes end to end and the full browser approval/swap/receipt lifecycle. No production funds, signatures or transactions are used by these tests. A funded real-money Hyperliquid trade has not been performed by the developer.
