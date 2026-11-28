@@ -8,6 +8,21 @@ const fake=()=>{const now=Date.now();const market={...ASSETS[0],bridgeVerified:t
 const ctx=await browser.newContext({viewport:{width:1440,height:1100}});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/api/**',route=>{const u=new URL(route.request().url());u.pathname=u.pathname.replace(/^\/equic(?=\/)/,'');const d=fake();if(u.pathname==='/api/markets')return route.fulfill({json:{at:Date.now(),markets:ASSETS.map(a=>({...d.market,...a}))}});if(u.pathname==='/api/detail'){const a=ASSETS.find(a=>a.id===u.searchParams.get('asset'));return route.fulfill({json:{...d,market:{...d.market,...a}}});}return route.fulfill({json:{records:[]}});});
 await page.goto(base);await expect(page.getByRole('button',{name:'Review paper position'})).toBeEnabled();assertions++;
+// Interactive data views must reflect the selected window and planner assumptions.
+await page.getByRole('button',{name:'Heatmap',exact:true}).click();await expect(page.locator('.heat-cell')).toHaveCount(168);assertions++;
+await page.getByRole('button',{name:'24H',exact:true}).click();await expect(page.locator('.heat-cell')).toHaveCount(24);assertions++;
+await page.locator('.heat-cell').last().focus();await page.keyboard.press('ArrowLeft');await expect(page.locator('.heat-cell').nth(22)).toBeFocused();assertions++;
+await page.getByRole('button',{name:'7D',exact:true}).click();await expect(page.locator('.heat-cell')).toHaveCount(168);
+await page.getByLabel('Inspect hour').focus();await page.keyboard.press('Home');await expect(page.getByLabel('Inspect hour')).toHaveValue('0');assertions++;
+await page.getByRole('button',{name:'Chart',exact:true}).click();await expect(page.locator('.interactive-chart')).toBeVisible();assertions++;
+const number=text=>Number(text.replace(/[^0-9.-]/g,''));
+const projected=number(await page.locator('.projection .net-row strong').innerText());
+const current=number(await page.locator('.scenario-result strong').innerText());if(current!==projected)throw Error('Scenario and planner differ');assertions++;
+await page.getByRole('button',{name:'Zero funding',exact:true}).click();const zero=number(await page.locator('.scenario-result strong').innerText());if(!(zero<current))throw Error('Zero funding scenario incorrect');assertions++;
+await page.getByRole('button',{name:'Rate reverses',exact:true}).click();const reversed=number(await page.locator('.scenario-result strong').innerText());if(!(reversed<zero))throw Error('Reversed funding scenario incorrect');assertions++;
+await page.getByRole('button',{name:'Current rate',exact:true}).click();
+await page.getByLabel('Spot allocation',{exact:true}).fill('50');await expect(page.locator('.allocation-orbit svg')).toHaveAttribute('aria-label',/50% spot allocation/);assertions++;
+await page.getByLabel('Spot allocation',{exact:true}).fill('65');
 await page.getByRole('button',{name:'Research SPY'}).click();await expect(page.getByRole('button',{name:'Review paper position'})).toBeDisabled();assertions++;
 await page.getByRole('button',{name:'Research NVDA'}).click();await expect(page.getByRole('button',{name:'Review paper position'})).toBeEnabled();
 await page.getByLabel('TOTAL PAPER CAPITAL').fill('10000');await expect(page.getByRole('button',{name:'Review paper position'})).toBeDisabled();assertions++;

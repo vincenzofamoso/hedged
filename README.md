@@ -18,7 +18,9 @@ No API keys or wallets are required. Outbound HTTPS to Hyperliquid, DexScreener,
 
 - NVDA and MU wrapped-token bridge mapping and issuer-ratio validation.
 - SPY and QQQ proxy markets, explicitly excluded from paper entries.
-- Seven-day funding history, current rates and source links.
+- Interactive 24-hour / seven-day funding chart and heatmap with keyboard hour inspection and explicit missing observations.
+- Capital-allocation ring, funding scenario comparison and reconciled cost breakdown.
+- Light workspace with top navigation and responsive strategy controls.
 - Cost-aware planner, size precision, both-side book depth, spot-liquidity caps and margin stress estimates.
 - Reviewable paper entry/close; hourly funding reconciliation; separate spot/short P&L.
 - Browser-local state, explicit JSON backup/import and corrupt-state recovery.
