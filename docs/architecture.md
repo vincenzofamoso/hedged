@@ -38,3 +38,13 @@ The browser ledger is limited to 100 positions and 2 MB imports. Invalid saved d
 `npm run test:browser`: deterministic open → reload → close → export/import, proxy/size restrictions, keyboard dialog dismissal, six viewport widths, plus a live upstream NVIDIA smoke check.
 
 `npm run build`: Vite then bundled Worker. The exact committed source is pushed to GitHub, then published to ExitPump through luma-deploy.
+
+## Full hedge scenarios
+
+`src/hedge-scenario.mjs` adds a research-only decomposition to the economics graph. Inputs are the stock's end-date percentage move and the change in the perpetual premium in percentage points. Premium compares the perpetual mark with the indexed token price divided by its wrapper multiplier. Both interpolate linearly over the selected planner horizon. The default is zero change, preserving the planner's original result.
+
+The graph shows gross stock P&L, gross short P&L and combined net. Net adds those legs and modeled funding, then subtracts both sides' spot slippage, actual reference book spread, entry/exit spot and perpetual fee estimates, and the planner's bridge/gas estimate exactly once. Exit fees scale with scenario prices. Funding stays at entry notional, a labeled simplification; the wrapper multiplier and absolute book spread stay fixed. Entry quotes remain indicative rather than executable.
+
+The price-gap effect is a decomposition of the two price legs, not additional income: matched shares × (entry dollar gap − exit dollar gap). The remaining contribution is rounded-off exposure × underlying price change. The stock-only comparator holds the same spot quantity, leaves remaining capital idle, and uses the same bridge/gas estimate. Its difference from combined net shows the hedge's effect, including sacrificed rally gains.
+
+The full scenario path checks indicative short equity against maintenance at each sample. A breach marks the continued graph as hypothetical, not a surviving trade. Existing paper-entry eligibility failures are displayed prominently; graph controls never change an order, paper entry, or the planner's unchanged-price baseline. Unit tests reconcile default net, falling/rising hedges, favorable/adverse convergence, fee accounting, residual exposure and margin failures.
