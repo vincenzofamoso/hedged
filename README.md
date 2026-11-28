@@ -1,7 +1,27 @@
 # Equity Carry
 
-A read-only Elysium equity-carry research terminal. Matches equity perpetuals with spot-market candidates, sizes hedges, and tracks explicitly modeled paper positions. No custody, signatures or real orders.
+Elysium spot + Hyperliquid equity-perpetual research, with live funding, explicit execution assumptions and a local paper portfolio.
 
-Development: `npm install && npm run dev`. Tests: `npm test`. Build: `npm run build`.
+**This release does not deposit, custody or trade real funds.** It measures a proposed strategy; it does not claim verified profitable execution.
 
-The first release measures complete strategy economics before any real-money execution integration.
+## Run
+
+Node 22+, `npm ci`, then `npm run dev` at http://127.0.0.1:4178.
+
+- `npm test` — financial accounting, validation and read-only API tests.
+- `npm run test:browser` — Playwright workflow and responsive checks; dev server must be running. Uses an installed Chromium, or Playwright's default browser elsewhere.
+- `npm run build` — frontend + deployable Worker under `dist/server/index.js`.
+
+No API keys or wallets are required. Outbound HTTPS to Hyperliquid, DexScreener, Backed and the Elysium RPC is required for live data. Offline/error states never insert fabricated quotes.
+
+## Features
+
+- NVDA and MU wrapped-token bridge mapping and issuer-ratio validation.
+- SPY and QQQ proxy markets, explicitly excluded from paper entries.
+- Seven-day funding history, current rates and source links.
+- Cost-aware planner, size precision, both-side book depth, spot-liquidity caps and margin stress estimates.
+- Reviewable paper entry/close; hourly funding reconciliation; separate spot/short P&L.
+- Browser-local state, explicit JSON backup/import and corrupt-state recovery.
+- Responsive market, portfolio and methodology views.
+
+See [architecture and limitations](docs/architecture.md) and [design reference](docs/design.md).
