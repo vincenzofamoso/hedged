@@ -10,3 +10,6 @@ await rm('dist',{recursive:true,force:true});await mkdir('dist/server',{recursiv
 await build({entryPoints:['worker/index.mjs'],outfile:'dist/server/index.js',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'none'});
 await copyFile('.openai/hosting.json','dist/.openai/hosting.json');
 console.log('Worker bundle and hosting manifest built.');
+
+await copyFile('deploy/node-server.mjs','dist/node-server.mjs');
+await writeFile('dist/package.json',JSON.stringify({type:'module',private:true}));

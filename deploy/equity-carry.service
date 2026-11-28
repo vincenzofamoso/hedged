@@ -1,0 +1,35 @@
+[Unit]
+Description=Equity Carry read-only research terminal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=equitycarry
+Group=equitycarry
+WorkingDirectory=/opt/equity-carry/current
+ExecStart=/usr/bin/node /opt/equity-carry/current/node-server.mjs
+Environment=NODE_ENV=production
+Environment=PORT=18945
+Environment=BASE_PATH=/equic
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+UMask=0077
+MemoryMax=512M
+TasksMax=64
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

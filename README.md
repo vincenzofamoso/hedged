@@ -25,3 +25,11 @@ No API keys or wallets are required. Outbound HTTPS to Hyperliquid, DexScreener,
 - Responsive market, portfolio and methodology views.
 
 See [architecture and limitations](docs/architecture.md) and [design reference](docs/design.md).
+
+## ExitPump deployment
+
+Public research app: https://exitpump.net/equic/ . The earlier Sites deployment remains separate.
+
+`deploy/node-server.mjs` serves the same bundled Worker behind the `/equic/` prefix on loopback. Frontend assets and API calls use relative URLs, so the app also remains compatible with root hosting. `deploy/` contains the versioned systemd, Nginx and luma-deploy configuration. Deploy pushed commits with `sudo luma-deploy deploy equity-carry <full-sha>`.
+
+Paper portfolios remain browser-local and are origin-specific. To move a portfolio from the earlier Sites URL, export it there and import it on ExitPump.
