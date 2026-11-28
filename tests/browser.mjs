@@ -30,7 +30,11 @@ await page.getByRole('button',{name:'Flat stock',exact:true}).click();await page
 if(!(number(await page.locator('.hedge-comparison b').nth(2).innerText())>0))throw Error('Positive basis convergence should show gain');assertions++;
 await page.getByLabel('Inspect scenario day').fill('0');if(Math.abs(number(await page.locator('.scenario-result strong').innerText())+number(await page.locator('.cost-title strong').innerText()))>.01)throw Error('No convergence earned at day zero');assertions++;
 await page.getByRole('button',{name:'Gap unchanged',exact:true}).click();if(number(await page.locator('.scenario-result strong').innerText())!==current)throw Error('Reset scenario must match unchanged baseline');assertions++;
-await expect(page.locator('.carry-chart polyline')).toHaveCount(3);assertions++;
+await expect(page.locator('.carry-chart polyline')).toHaveCount(1);assertions++;await expect(page.getByLabel('Profitability summary')).toContainText('Additional income to break even');assertions++;await expect(page.locator('.profit-thresholds')).toContainText('Average hourly funding needed');assertions++;await page.getByRole('button',{name:'Show hedge legs',exact:true}).click();await expect(page.locator('.carry-chart polyline')).toHaveCount(3);assertions++;await page.getByRole('button',{name:'Net profit',exact:true}).click();await expect(page.locator('.carry-chart polyline')).toHaveCount(1);assertions++;
+await page.getByLabel('Perpetual premium change in percentage points').fill('-10');await expect(page.getByLabel('Profitability summary')).toContainText('Positive scenario');assertions++;
+if(!(number(await page.locator('.scenario-result strong').innerText())>0))throw Error('Profitable hypothetical should show positive net');assertions++;
+if(number(await page.locator('.projection .net-row strong').innerText())!==projected)throw Error('Scenario must not silently change the planner baseline');assertions++;
+await page.getByRole('button',{name:'Gap unchanged',exact:true}).click();
 await page.getByLabel('Spot allocation',{exact:true}).fill('50');await expect(page.locator('.allocation-orbit svg')).toHaveAttribute('aria-label',/50% spot allocation/);assertions++;
 await page.getByLabel('Spot allocation',{exact:true}).fill('65');
 await page.getByRole('button',{name:'Research SPY'}).click();await expect(page.getByRole('button',{name:'Review paper position'})).toBeDisabled();assertions++;

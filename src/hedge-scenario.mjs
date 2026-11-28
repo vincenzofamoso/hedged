@@ -23,3 +23,16 @@ export function hedgeScenario(calc,{stockMove=0,basisChange=0,fundingFactor=1,da
  return {day:t,stockPnl,shortPnl,funding,costs,net,stockOnly,hedgeImpact:net-stockOnly,basisPnl,residualPnl,entryBasis:entryBasis*100,exitBasis:exitBasis*100,futureSpot,futurePerp,marginBreach:shortEquity<=maintenance,
  costRows:[['Spot fees',spotFees,'#7761e3'],['Spot slippage',spotSlippage,'#a293e7'],['Perp fees',perpFees,'#46a6b6'],['Book spread',spread,'#99cbd2'],['Bridge + gas',a.gas,'#b4b8c7']]};
 }
+
+// Thresholds hold the chosen end prices/funding assumptions fixed; they are not
+// estimates of future rates or probabilities. No automatic trade or target fill.
+export function profitMetrics(calc,result){
+ const pricePnl=result.stockPnl+result.shortPnl,income=pricePnl+result.funding;
+ const shortfall=Math.max(0,-result.net),fundingNeeded=Math.max(0,result.costs-pricePnl);
+ const requiredHourly=result.day>0&&calc.notional>0?fundingNeeded/(calc.notional*24*result.day):null;
+ const endUnderlying=result.futureSpot/calc.multiplier;
+ const sensitivity=calc.hedgeQty*endUnderlying*(1+calc.assumptions.perpFee)/100;
+ const additionalNarrowing=sensitivity>0?shortfall/sensitivity:null;
+ return {pricePnl,income,shortfall,requiredHourly,additionalNarrowing,returnPct:result.net/calc.capital*100,coverage:result.costs>0?income/result.costs*100:null,
+ status:Math.abs(result.net)<.005?'break-even':result.net>0?'profit':'loss'};
+}
