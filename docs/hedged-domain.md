@@ -7,7 +7,7 @@ Canonical URL: https://hedged.cash/ (www redirects to apex).
 - Protected before/after records live outside Git in `/home/ops/domain-backups/hedged.cash-20261129/`.
 - Origin Nginx configuration: `deploy/nginx-hedged.conf`. Root requests map to the existing loopback service's `/equic/` path, preserving query parameters. Relative frontend URLs work at either origin.
 - Keep the existing `equity-carry` luma-deploy project/service and its health endpoint. App releases still deploy only through `sudo luma-deploy deploy equity-carry <pushed-sha>`.
-- TLS: Let's Encrypt webroot at `/var/www/letsencrypt`, certificate `hedged.cash` covering apex and www, certbot timer and an Nginx reload hook. Cloudflare should use strict TLS after certificate issuance.
+- TLS: Let's Encrypt webroot at `/var/www/letsencrypt`, certificate `hedged.cash` covering apex and www, certbot timer and the Nginx reload hook in `deploy/hedged-cert-renewal.sh`. The challenge path is served over HTTP and HTTPS so Cloudflare HTTPS redirection does not break renewal. Cloudflare should use strict TLS after certificate issuance.
 - DNS rollback: the backed-up Hostinger records are only parking records. Retain the Cloudflare zone and the working old app URL if certificate issuance or delegation is delayed; never disable Cloudflare proxy to work around an error.
 
 ## Compatibility
