@@ -46,3 +46,7 @@ Paper portfolios remain browser-local and are origin-specific. To move a portfol
 - `node tests/spot-browser-fork.mjs` — browser approvals, swaps and receipts against that local fork; no production broadcast.
 
 See [live execution design and boundaries](docs/live-execution.md). No funded mainnet trade was made during development.
+
+## EQUIC
+
+The EQUIC utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate paper candidates, supports saved local rules and in-page monitoring, and exports model results. Token payments, membership locking and fee discounts are planned but inactive pending verified contracts and commercial terms. No official EQUIC token address is configured. See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.
