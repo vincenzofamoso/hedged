@@ -40,7 +40,7 @@ export async function sendPerp(provider,review,preflight=async()=>{}){
   // MetaMask requires typed-data chain ID to match its active chain. ApproveAgent
   // uses that chain, while the one-use API wallet signs the required 1337 domain.
   const master=new ExchangeClient({transport,wallet:checkedWallet});
-  await master.approveAgent({agentAddress:temporary.address,agentName:`EquityCarry valid_until ${agentExpiresAt}`});
+  await master.approveAgent({agentAddress:temporary.address,agentName:`HEDGED valid_until ${agentExpiresAt}`});
   record({...entry,state:'confirmed',message:'Temporary API wallet authorized for this reviewed action; key is never persisted.'});
   const registered=await getLive('live/agents',{address:review.address});
   const grant=registered.find(x=>x.address?.toLowerCase()===temporary.address.toLowerCase());

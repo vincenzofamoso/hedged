@@ -38,11 +38,11 @@ See [architecture and limitations](docs/architecture.md) and [design reference](
 
 ## Production hosting
 
-Canonical app: https://hedged.cash/ . The original https://exitpump.net/equic/ remains available for browser-local data recovery. The earlier Sites deployment remains separate.
+Canonical app: https://hedged.cash/ .
 
 `deploy/node-server.mjs` serves the same bundled Worker behind the `/equic/` prefix on loopback. Frontend assets and API calls use relative URLs, so the app also remains compatible with root hosting. `deploy/` contains the versioned systemd, Nginx and luma-deploy configuration. Deploy pushed commits with `sudo luma-deploy deploy equity-carry <full-sha>`.
 
-Paper portfolios remain browser-local and are origin-specific. To move a paper portfolio from an earlier URL, export it there and import it on HEDGED. Scanner rules and live activity are also origin-specific; reconcile pending operations at the original origin before trading at the new one. Storage keys, backup schema and the five-minute `EquityCarry` Hyperliquid permission name intentionally remain stable.
+Paper portfolios, scanner rules and live activity remain browser-local and origin-specific. Storage keys and the backup schema remain stable. The five-minute Hyperliquid permission is named `HEDGED`.
 
 ## Live execution verification
 

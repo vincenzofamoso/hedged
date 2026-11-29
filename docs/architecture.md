@@ -1,4 +1,4 @@
-# Equity Carry v2
+# HEDGED architecture
 
 ## Operating boundary
 

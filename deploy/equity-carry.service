@@ -1,5 +1,5 @@
 [Unit]
-Description=Equity Carry read-only research terminal
+Description=HEDGED research and trading terminal
 After=network-online.target
 Wants=network-online.target
 
