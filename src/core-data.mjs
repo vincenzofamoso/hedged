@@ -1,0 +1,4 @@
+import {verifyCore,coreReference} from './hypercore.mjs';
+const cache=new Map();
+export async function coreInfo(body,ttl=0){const key=JSON.stringify(body),old=cache.get(key);if(old?.until>Date.now())return old.value;if(old?.pending)return old.pending;const pending=(async()=>{const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'content-type':'application/json'},body:key,signal:AbortSignal.timeout(14000)});if(!r.ok)throw Error('Hyperliquid data unavailable');const value=await r.json();if(ttl)cache.set(key,{value,until:Date.now()+ttl});else cache.delete(key);return value;})().catch(e=>{cache.delete(key);throw e;});cache.set(key,{pending});return pending;}
+export async function coreSpot(a){const [meta,book]=await Promise.all([coreInfo({type:'spotMeta'},60000),coreInfo({type:'l2Book',coin:a.spotCoin},4000)]);verifyCore(a,meta);return coreReference(a,book);}

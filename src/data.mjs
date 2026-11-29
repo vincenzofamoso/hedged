@@ -1,3 +1,4 @@
+import {coreSpot,coreInfo} from './core-data.mjs';
 import {liveApi} from './live-data.mjs';
 import {parseAbi} from 'viem';
 import {elysiumClient as client} from './elysium-client.mjs';
@@ -34,9 +35,10 @@ async function multiplier(a){return cached(`mult:${a.id}`,60000,async()=>{
  return {value,valid:value>0&&!pending,pending,at:Date.now()};
 });}
 export async function markets(){return cached('markets',30000,async()=>{
- const meta=await safe(()=>info({type:'metaAndAssetCtxs',dex:'xyz'}),null);
+ const [xyz,native]=await Promise.all([safe(()=>info({type:'metaAndAssetCtxs',dex:'xyz'}),null),safe(()=>coreInfo({type:'metaAndAssetCtxs'},15000),null)]);
  const rows=await Promise.all(ASSETS.map(async a=>{
- const [s,m,b]=await Promise.all([safe(()=>spot(a),null),safe(()=>multiplier(a),{value:null,valid:false}),safe(()=>bridge(a),false)]);
+ const core=a.spotVenue==='hypercore',meta=core?native:xyz;
+ const [s,m,b]=core?await (async()=>{const s=await safe(()=>coreSpot(a),null);return [s,{value:a.ratio,valid:!!s,at:Date.now()},!!s];})():await Promise.all([safe(()=>spot(a),null),safe(()=>multiplier(a),{value:null,valid:false}),safe(()=>bridge(a),false)]);
  const i=meta?.[0]?.universe?.findIndex(x=>x.name===a.coin)??-1,ctx=i>=0?meta[1][i]:null,u=i>=0?meta[0].universe[i]:null;
  const perp=ctx&&!u.isDelisted?{mark:num(ctx.markPx),oracle:num(ctx.oraclePx),funding:num(ctx.funding),volume24h:num(ctx.dayNtlVlm),openInterest:num(ctx.openInterest),maxLeverage:num(u.maxLeverage),szDecimals:u.szDecimals,at:Date.now()}:null;
  return {...a,spot:s,multiplier:m,bridgeVerified:b,perp,available:!!(s&&perp&&m.valid&&b)};

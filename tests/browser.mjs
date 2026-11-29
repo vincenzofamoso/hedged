@@ -22,11 +22,11 @@ await page.getByRole('button',{name:'Zero funding',exact:true}).click();const ze
 await page.getByRole('button',{name:'Rate reverses',exact:true}).click();const reversed=number(await page.locator('.scenario-result strong').innerText());if(!(reversed<zero))throw Error('Reversed funding scenario incorrect');assertions++;
 await page.getByRole('button',{name:'Current rate',exact:true}).click();
 // Full hedge scenarios separate risk reduction from additive profit.
-await page.getByRole('button',{name:'Stock −10%',exact:true}).click();
-await expect(page.locator('.hedge-components').getByText('Stock P&L',{exact:true})).toBeVisible();assertions++;
+await page.getByRole('button',{name:'Spot −10%',exact:true}).click();
+await expect(page.locator('.hedge-components').getByText('Spot P&L',{exact:true})).toBeVisible();assertions++;
 const parts=await page.locator('.hedge-components b').allTextContents();if(!(number(parts[0])<0&&number(parts[1])>0))throw Error('Falling stock should have a losing stock leg and winning short');assertions++;
 if(!(number(await page.locator('.hedge-comparison b').nth(1).innerText())>0))throw Error('Downside hedge comparison missing');assertions++;
-await page.getByRole('button',{name:'Flat stock',exact:true}).click();await page.getByRole('button',{name:'Gap closes',exact:true}).click();
+await page.getByRole('button',{name:'Flat spot',exact:true}).click();await page.getByRole('button',{name:'Gap closes',exact:true}).click();
 if(!(number(await page.locator('.hedge-comparison b').nth(2).innerText())>0))throw Error('Positive basis convergence should show gain');assertions++;
 await page.getByLabel('Inspect scenario day').fill('0');if(Math.abs(number(await page.locator('.scenario-result strong').innerText())+number(await page.locator('.cost-title strong').innerText()))>.01)throw Error('No convergence earned at day zero');assertions++;
 await page.getByRole('button',{name:'Gap unchanged',exact:true}).click();if(number(await page.locator('.scenario-result strong').innerText())!==current)throw Error('Reset scenario must match unchanged baseline');assertions++;

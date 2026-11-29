@@ -1,3 +1,4 @@
+import {MATCHED_ASSETS} from './registry.mjs';
 import {createPublicClient,createWalletClient,http,custom,defineChain,encodeFunctionData,decodeEventLog,formatUnits,isAddress} from 'viem';
 import {ExchangeClient,HttpTransport} from '@nktkas/hyperliquid';
 import {generatePrivateKey,privateKeyToAccount} from 'viem/accounts';
@@ -7,7 +8,7 @@ export const chain=defineChain({id:99901,name:'Elysium',nativeCurrency:{name:'HY
 export const rpc=createPublicClient({chain,transport:http(RPC,{timeout:15000,retryCount:0})});
 export async function getLive(path,params={}){const r=await fetch(`${import.meta.env.BASE_URL}api/${path}?${new URLSearchParams(params)}`,{signal:AbortSignal.timeout(30000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Live data unavailable');return v;}
 const ledgerKey='equity-carry.live.v1';
-export function ledger(){const v=JSON.parse(localStorage.getItem(ledgerKey)||'[]');if(!Array.isArray(v)||v.length>1000||v.some(x=>!x||typeof x.id!=='string'||!isAddress(x.address)||!['NVDA','MU'].includes(x.asset)||!['evm','perp'].includes(x.kind)||typeof x.state!=='string'||!Number.isFinite(x.at)))throw Error('Live history cannot be read; recover it before trading');return v;}
+export function ledger(){const v=JSON.parse(localStorage.getItem(ledgerKey)||'[]');if(!Array.isArray(v)||v.length>1000||v.some(x=>!x||typeof x.id!=='string'||!isAddress(x.address)||!MATCHED_ASSETS.some(a=>a.id===x.asset)||!['evm','perp','core-spot'].includes(x.kind)||typeof x.state!=='string'||!Number.isFinite(x.at)))throw Error('Live history cannot be read; recover it before trading');return v;}
 export function record(entry){const rows=ledger();const index=rows.findIndex(x=>x.id===entry.id);if(index<0)rows.push(entry);else rows[index]={...rows[index],...entry};localStorage.setItem(ledgerKey,JSON.stringify(rows));window.dispatchEvent(new Event('equic-ledger'));return rows.find(x=>x.id===entry.id);}
 export const unresolved=entry=>['signing','pending','unknown'].includes(entry.state);
 export async function assertWallet(provider,address){const accounts=await provider.request({method:'eth_accounts'});if(accounts[0]?.toLowerCase()!==address.toLowerCase())throw Error('Wallet changed. Connect and review again.');}
@@ -45,7 +46,7 @@ export async function sendPerp(provider,review,preflight=async()=>{}){
   const grant=registered.find(x=>x.address?.toLowerCase()===temporary.address.toLowerCase());
   if(!grant||!Number.isFinite(Number(grant.validUntil))||Number(grant.validUntil)>agentExpiresAt+1000||Number(grant.validUntil)<Date.now())throw Error('Temporary API-wallet expiration could not be verified. No trade sent. Manage permissions in Hyperliquid.');
   await guard();await preflight();
-  entry={id:crypto.randomUUID(),kind:'perp',asset:review.asset,address:review.address,step:review.step,at:Date.now(),expiresAt:review.expiresAt,state:'signing',cloid:review.order?.c,size:review.order?.s,agentAddress:temporary.address};broadcast=false;record(entry);
+  entry={id:crypto.randomUUID(),kind:review.kind==='core-spot'?'core-spot':'perp',asset:review.asset,address:review.address,step:review.step,at:Date.now(),expiresAt:review.expiresAt,state:'signing',cloid:review.order?.c,size:review.order?.s,agentAddress:temporary.address};broadcast=false;record(entry);
   const ex=new ExchangeClient({transport,wallet:temporary,defaultExpiresAfter:review.expiresAt});
   const response=review.step==='leverage'?await ex.updateLeverage({asset:review.assetId,isCross:false,leverage:2}):await ex.order({orders:[review.order],grouping:'na'});
   const outcome=review.step==='leverage'?{state:'confirmed'}:orderOutcome(response,review.order.s);return record({...entry,...outcome});
