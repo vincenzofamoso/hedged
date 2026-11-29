@@ -1,8 +1,8 @@
-# Equity Carry
+# HEDGED
 
 Elysium spot + Hyperliquid equity-perpetual research and wallet trading, with live funding, execution reviews and a separate local paper portfolio.
 
-**Live trading uses real funds through the connected wallet.** It supports separate Elysium stock swaps and Hyperliquid short hedges. Equity Carry never holds keys or custody. No profitability is promised; the two legs are not atomic.
+**Live trading uses real funds through the connected wallet.** It supports separate Elysium stock swaps and Hyperliquid short hedges. HEDGED never holds keys or custody. No profitability is promised; the two legs are not atomic.
 
 ## Run
 
@@ -31,13 +31,13 @@ Research needs no wallet. Live trading requires an injected EVM wallet, funded E
 
 See [architecture and limitations](docs/architecture.md) and [design reference](docs/design.md).
 
-## ExitPump deployment
+## Production hosting
 
-Public app: https://exitpump.net/equic/ . The earlier Sites deployment remains separate.
+Canonical app: https://hedged.cash/ . The original https://exitpump.net/equic/ remains available for browser-local data recovery. The earlier Sites deployment remains separate.
 
 `deploy/node-server.mjs` serves the same bundled Worker behind the `/equic/` prefix on loopback. Frontend assets and API calls use relative URLs, so the app also remains compatible with root hosting. `deploy/` contains the versioned systemd, Nginx and luma-deploy configuration. Deploy pushed commits with `sudo luma-deploy deploy equity-carry <full-sha>`.
 
-Paper portfolios remain browser-local and are origin-specific. To move a portfolio from the earlier Sites URL, export it there and import it on ExitPump.
+Paper portfolios remain browser-local and are origin-specific. To move a paper portfolio from an earlier URL, export it there and import it on HEDGED. Scanner rules and live activity are also origin-specific; reconcile pending operations at the original origin before trading at the new one. Storage keys, backup schema and the five-minute `EquityCarry` Hyperliquid permission name intentionally remain stable.
 
 ## Live execution verification
 
@@ -47,6 +47,6 @@ Paper portfolios remain browser-local and are origin-specific. To move a portfol
 
 See [live execution design and boundaries](docs/live-execution.md). No funded mainnet trade was made during development.
 
-## EQUIC
+## HEDGED token
 
-The EQUIC utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate paper candidates, supports saved local rules and in-page monitoring, and exports model results. Token payments, membership locking and fee discounts are planned but inactive pending verified contracts and commercial terms. No official EQUIC token address is configured. See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.
+The HEDGED utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate paper candidates, supports saved local rules and in-page monitoring, and exports model results. Token payments, membership locking and fee discounts are planned but inactive pending verified contracts and commercial terms. No official HEDGED token address is configured. See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.

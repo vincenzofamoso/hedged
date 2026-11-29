@@ -21,6 +21,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1]
  const {default:worker}=await import('./server/index.js');
  const server=makeServer(worker,{basePath:process.env.BASE_PATH||'/equic'});
  server.requestTimeout=45000;server.headersTimeout=15000;
- server.listen(Number(process.env.PORT||18945),'127.0.0.1',()=>console.log(`Equity Carry production server listening on 127.0.0.1:${server.address().port}`));
+ server.listen(Number(process.env.PORT||18945),'127.0.0.1',()=>console.log(`HEDGED production server listening on 127.0.0.1:${server.address().port}`));
  process.on('SIGTERM',()=>{server.close(()=>process.exit(0));setTimeout(()=>process.exit(1),10000).unref();});
 }
