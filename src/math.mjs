@@ -18,7 +18,7 @@ export function plan(market,input,book){
  const spotBuy=core?bookFill(market.spot?.book?.levels?.[1],tokenQty):null,spotSell=core?bookFill(market.spot?.book?.levels?.[0],tokenQty):null;
  const spotCovered=!core||(spotBuy.complete&&spotSell.complete&&spotBuy.average<=spot*(1+slip)&&spotSell.average>=spot*(1-slip));
  const warnings=[];
- if(!fresh)warnings.push('Market data is stale. Refresh before opening a paper position.');
+ if(!fresh)warnings.push('Market data is stale. Refresh before interpreting this model.');
  if(!['equity','crypto'].includes(market.kind))warnings.push('ETF/index proxy: exposure does not match. Research only.');
  if(!market.multiplier?.valid)warnings.push('Wrapper ratio is unavailable or a corporate action is pending.');
  if(!market.bridgeVerified)warnings.push('Bridge mapping could not be verified.');

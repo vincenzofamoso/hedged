@@ -1,6 +1,6 @@
 # HEDGED
 
-HyperCore crypto spot + Elysium equity spot + matching Hyperliquid perpetual research and wallet trading, with live funding, execution reviews and a separate local paper portfolio.
+HyperCore crypto spot + Elysium equity spot + matching Hyperliquid perpetual research and wallet trading, with live funding, hedge scenarios and execution reviews.
 
 **Live trading uses real funds through the connected wallet.** It supports HyperCore crypto spot orders, Elysium stock swaps and matching Hyperliquid short hedges. Trading requires an injected EVM wallet and Hyperliquid Standard account mode, with each venue funded separately. HEDGED never holds keys or custody. No profitability is promised; the two legs are not atomic.
 
@@ -25,14 +25,12 @@ Research needs no wallet. Live trading requires an injected EVM wallet, funded E
 - Wallet-selected stock purchases/sales through pinned Uniswap V4 contracts, exact allowances, expiring Permit2 permissions and slippage bounds.
 - Hyperliquid HIP-3 short hedges sized to actual holdings, isolated 2× leverage, reduce-only close, partial fills and uncertain-result reconciliation.
 - Actual venue balances, fills, funding payments and exportable local operation history.
-- SPY and QQQ proxy markets, explicitly excluded from paper entries.
+- SPY and QQQ research-only proxy markets, excluded from live execution.
 - Interactive 24-hour / seven-day funding chart and heatmap with keyboard hour inspection and explicit missing observations.
 - Capital-allocation ring, funding scenario comparison and reconciled cost breakdown.
-- Light workspace with top navigation and responsive strategy controls.
+- Dark violet-and-black workspace with top navigation and responsive strategy controls.
 - Cost-aware planner, size precision, both-side book depth, spot-liquidity caps and margin stress estimates.
-- Reviewable paper entry/close; hourly funding reconciliation; separate spot/short P&L.
-- Browser-local state, explicit JSON backup/import and corrupt-state recovery.
-- Responsive market, portfolio and methodology views.
+- Responsive market, live trading, scanner and methodology views.
 
 See [architecture and limitations](docs/architecture.md) and [design reference](docs/design.md).
 
@@ -42,7 +40,7 @@ Canonical app: https://hedged.cash/ .
 
 `deploy/node-server.mjs` serves the same bundled Worker behind the `/equic/` prefix on loopback. Frontend assets and API calls use relative URLs, so the app also remains compatible with root hosting. `deploy/` contains the versioned systemd, Nginx and luma-deploy configuration. Deploy pushed commits with `sudo luma-deploy deploy equity-carry <full-sha>`.
 
-Paper portfolios, scanner rules and live activity remain browser-local and origin-specific. Storage keys and the backup schema remain stable. The five-minute Hyperliquid permission is named `HEDGED`.
+Scanner rules and live activity remain browser-local and origin-specific. The retired paper portfolio UI and storage access have been removed; existing browser data is left untouched. The five-minute Hyperliquid permission is named `HEDGED`.
 
 ## Live execution verification
 
@@ -57,4 +55,4 @@ See [live execution design and boundaries](docs/live-execution.md). No funded ma
 
 ## HEDGED token
 
-The HEDGED utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate paper candidates, supports saved local rules and in-page monitoring, and exports model results. Token payments, membership locking and fee discounts are planned but inactive pending verified contracts and commercial terms. No official HEDGED token address is configured. See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.
+The HEDGED utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate model candidates, supports saved local rules and in-page monitoring, and exports model results. Token payments, membership locking and fee discounts are planned but inactive pending verified contracts and commercial terms. No official HEDGED token address is configured. See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.
