@@ -2,7 +2,7 @@
 
 HyperCore crypto spot + Elysium equity spot + matching Hyperliquid perpetual research and wallet trading, with live funding, execution reviews and a separate local paper portfolio.
 
-**Live trading uses real funds through the connected wallet.** It supports HyperCore crypto spot orders, Elysium stock swaps and matching Hyperliquid short hedges. HEDGED never holds keys or custody. No profitability is promised; the two legs are not atomic.
+**Live trading uses real funds through the connected wallet.** It supports HyperCore crypto spot orders, Elysium stock swaps and matching Hyperliquid short hedges. Trading requires an injected EVM wallet and Hyperliquid Standard account mode, with each venue funded separately. HEDGED never holds keys or custody. No profitability is promised; the two legs are not atomic.
 
 ## Run
 

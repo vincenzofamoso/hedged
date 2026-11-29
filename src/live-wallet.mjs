@@ -3,9 +3,10 @@ import {createPublicClient,createWalletClient,http,custom,defineChain,encodeFunc
 import {ExchangeClient,HttpTransport} from '@nktkas/hyperliquid';
 import {generatePrivateKey,privateKeyToAccount} from 'viem/accounts';
 import {RPC} from './registry.mjs';
+import {readOnlyTransport} from './rpc-read.mjs';
 import {CONTRACTS,erc20,permitAbi,swapCall,assertReview,orderOutcome} from './live-core.mjs';
 export const chain=defineChain({id:99901,name:'Elysium',nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18},rpcUrls:{default:{http:[RPC]}},blockExplorers:{default:{name:'Elysium',url:'https://elysium.kinetiq.xyz/explorer'}}});
-export const rpc=createPublicClient({chain,transport:http(RPC,{timeout:15000,retryCount:0})});
+export const rpc=createPublicClient({chain,transport:readOnlyTransport(http(RPC,{timeout:5000,retryCount:0}))});
 export async function getLive(path,params={}){const r=await fetch(`${import.meta.env.BASE_URL}api/${path}?${new URLSearchParams(params)}`,{signal:AbortSignal.timeout(30000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Live data unavailable');return v;}
 const ledgerKey='equity-carry.live.v1';
 export function ledger(){const v=JSON.parse(localStorage.getItem(ledgerKey)||'[]');if(!Array.isArray(v)||v.length>1000||v.some(x=>!x||typeof x.id!=='string'||!isAddress(x.address)||!MATCHED_ASSETS.some(a=>a.id===x.asset)||!['evm','perp','core-spot'].includes(x.kind)||typeof x.state!=='string'||!Number.isFinite(x.at)))throw Error('Live history cannot be read; recover it before trading');return v;}

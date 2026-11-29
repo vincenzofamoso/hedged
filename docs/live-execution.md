@@ -1,6 +1,6 @@
 # Live wallet execution
 
-The live desk executes separate, user-reviewed legs. It does not implement a custodial fund, an atomic cross-chain carry trade, background rebalancing or guaranteed returns. Funding/withdrawals are through the venues' own interfaces. SPY and QQQ remain research-only index proxies.
+The live desk executes separate, user-reviewed legs. Both native crypto and XYZ equity execution require explicitly reported Hyperliquid Standard account mode, because this flow uses separate spot cash and perpetual collateral. Shared-collateral modes are blocked before equity RPC reads. It does not implement a custodial fund, an atomic cross-chain carry trade, background rebalancing or guaranteed returns. Funding/withdrawals are through the venues' own interfaces. SPY and QQQ remain research-only index proxies.
 
 ## Stock execution
 
@@ -31,3 +31,9 @@ The stock pools are thin, public RPCs can rate-limit, hooks and venues can rejec
 ## Validation boundary
 
 Unit tests cover bounds, pool identity, calldata, HIP-3 IDs, precision, expiry and outcomes. Browser fixtures enforce the same chain-ID constraint as MetaMask, exercise main-wallet authorization with a deterministic test key, and recover each L1 signature against its freshly approved API wallet, with the exchange fully intercepted. An isolated Anvil fork exercises both stock routes end to end and the full browser approval/swap/receipt lifecycle. No production funds, signatures or transactions are used by these tests. A funded real-money Hyperliquid trade has not been performed by the developer.
+
+## Reliability audit, November 29
+
+Server and browser Elysium reads coalesce identical in-flight requests, cap concurrent calls and retry transient HTTP or JSON-RPC rate limits with bounded exponential backoff. Server reads use batches of at most four. Retry-After is honored; long cooldowns are returned to the caller. Reverted calls are not retried, and signing/broadcast methods cannot use the read transport. Completed account and quote reads are not cached by this transport. Provider failures during reverse quotes remain provider errors, not false exit-liquidity failures.
+
+Connecting a wallet starts one account refresh. A final stock review rechecks live hedge depth, margin capacity and available collateral before requesting an allowance or purchase signature. This catches collateral withdrawn elsewhere while a review was open. External trading can still change state after any check.

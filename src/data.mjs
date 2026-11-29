@@ -1,3 +1,4 @@
+import {retryableReadError} from './rpc-read.mjs';
 import {coreSpot,coreInfo} from './core-data.mjs';
 import {liveApi} from './live-data.mjs';
 import {parseAbi} from 'viem';
@@ -73,5 +74,5 @@ export async function api(request){
  else if(u.pathname==='/api/history')value={records:await history(u.searchParams.get('asset'),u.searchParams.get('start'),u.searchParams.has('end')?u.searchParams.get('end'):Date.now())};
  else return Response.json({error:'Not found'},{status:404,headers});
  return Response.json(value,{headers});
- }catch(e){return Response.json({error:u.pathname.startsWith('/api/live/')?(e.shortMessage||e.message).slice(0,180):e.message==='Unknown market'||e.message.startsWith('History must')?e.message:'Market data is temporarily unavailable. Try again shortly.'},{status:400,headers});}
+ }catch(e){return Response.json({error:u.pathname.startsWith('/api/live/')?(retryableReadError(e)?'Elysium data provider is busy. Wait a few seconds, then refresh balances or request a new quote.':(e.shortMessage||e.message).slice(0,180)):e.message==='Unknown market'||e.message.startsWith('History must')?e.message:'Market data is temporarily unavailable. Try again shortly.'},{status:retryableReadError(e)?503:400,headers:retryableReadError(e)?{...headers,'retry-after':'3'}:headers});}
 }
