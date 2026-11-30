@@ -1,6 +1,6 @@
 # HEDGED
 
-[Website](https://hedged.cash/) · [Source code](https://github.com/vincenzofamoso/equity-carry) · [MIT license](LICENSE)
+[Website](https://hedged.cash/) · [Source code](https://github.com/vincenzofamoso/hedged) · [MIT license](LICENSE)
 
 HyperCore crypto spot + Elysium equity spot + matching Hyperliquid perpetual research and wallet trading, with live funding, hedge scenarios and execution reviews.
 
