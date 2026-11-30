@@ -29,3 +29,9 @@ Primary references:
 - https://github.com/relayprotocol/relay-periphery
 - https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/exchange-endpoint
 - https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/error-responses
+
+## Prepared signing links
+
+A browser-only fragment such as `#funding=hyperliquid&asset=BTC&wallet=0x...&budget=0.15&cap=10` opens the Live trading page with a selected wallet, destination, total HYPE budget and USD cap. The fragment is not transmitted to the server. It carries no calldata or approvals. Page load never connects a wallet, requests a quote, asks for a signature or sends a transaction automatically.
+
+The connected account must match the link. Quotes are generated on request and must be refreshed after expiry. Gas is checked both against the HYPE gas budget and the USD cap using the quote's HYPE price. A recorded submission prevents reusing that prepared request in this browser, including after reload. Dollar costs cannot be guaranteed against price changes after the quote; the UI states the quoted-price basis. An unfunded wallet can review quotes but must have sufficient Elysium HYPE before signing. Nothing authorizes moving funds from the earlier operator test wallet.

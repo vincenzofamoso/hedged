@@ -1,3 +1,4 @@
+import {assertFundingCap} from './signing-request.mjs';
 import {createWalletClient,custom,formatUnits,parseUnits,keccak256} from 'viem';
 import {ExchangeClient,HttpTransport} from '@nktkas/hyperliquid';
 import {rpc,getLive,assertWallet,record,ledger} from './live-wallet.mjs';
@@ -14,6 +15,7 @@ export async function sendFunding(provider,q,asset){
  await guard(provider,q);
  const checked=validateFundingQuote(q.raw,{address:q.address,amount:q.amount,destination:q.destination},q.at);
  if(JSON.stringify(checked.tx)!==JSON.stringify(q.tx))throw Error('Funding review changed');
+ if(q.signingRequestId&&ledger().some(e=>e.signingRequestId===q.signingRequestId&&e.state!=='rejected'))throw Error('This prepared request already has a transaction. Reconcile it before continuing');
  if(ledger().some(e=>e.requestId===q.requestId))throw Error('This funding quote was already submitted. Check its status');
  if(await rpc.getChainId()!==99901)throw Error('Wrong Elysium RPC chain');
  for(const [contract,hash] of Object.entries(FUNDING_CODE))if(keccak256(await rpc.getCode({address:contract})||'0x')!==hash)throw Error('Funding contract changed; execution paused for review');
@@ -22,10 +24,11 @@ export async function sendFunding(provider,q,asset){
  await rpc.call(call);const gas=await rpc.estimateGas(call),price=await rpc.getGasPrice();
  const gasLimit=gas*130n/100n,maxFee=price*2n;
  const reserve=5000000000000000n;
+ assertFundingCap(q,gasLimit*maxFee,q.capUsd);
  if(!/^\d+$/.test(q.gasBudget||'')||gasLimit*maxFee>BigInt(q.gasBudget))throw Error('Gas exceeds the reviewed funding budget. Request a new plan; no transaction sent.');
  if(parseUnits(before.gas,18)<call.value+gasLimit*maxFee+reserve)throw Error('Insufficient HYPE: keep 0.005 HYPE plus the transaction gas limit');
  await guard(provider,q);
- const entry={id:crypto.randomUUID(),kind:'funding',asset,address:q.address,step:'fund '+q.destination,destination:q.destination,requestId:q.requestId,minimum:q.minimum,before:before[q.destination==='elysium'?'elysium':'perps'],amount:q.amount,to:q.tx.to,data:q.tx.data,nonce:await rpc.getTransactionCount({address:q.address,blockTag:'pending'}),at:Date.now(),state:'signing'};
+ const entry={id:crypto.randomUUID(),kind:'funding',asset,address:q.address,step:'fund '+q.destination,signingRequestId:q.signingRequestId,capUsd:q.capUsd,destination:q.destination,requestId:q.requestId,minimum:q.minimum,before:before[q.destination==='elysium'?'elysium':'perps'],amount:q.amount,to:q.tx.to,data:q.tx.data,nonce:await rpc.getTransactionCount({address:q.address,blockTag:'pending'}),at:Date.now(),state:'signing'};
  record(entry);let requested=false;
  try{
   await guard(provider,q);requested=true;

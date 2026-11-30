@@ -1,3 +1,4 @@
+import {signingRequest} from './signing-request.mjs';
 import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Activity,ChartNoAxesCombined,BookOpen,RefreshCw,X,Info,ChevronDown,ShieldCheck,AlertTriangle} from 'lucide-react';
@@ -19,8 +20,9 @@ const pct=(x,d=2)=>Number.isFinite(x)?`${x>=0?'+':''}${(x*100).toFixed(d)}%`:'�
 const qty=(x,d=5)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 async function get(path){const r=await fetch(`${import.meta.env.BASE_URL}${path.replace(/^\//,'')}`,{signal:AbortSignal.timeout(30000)});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
 
+const preparedFunding=signingRequest(location.hash);
 function App(){
- const [page,setPage]=useState('markets'),[selected,setSelected]=useState('NVDA'),[marketData,setMarketData]=useState(null),[detail,setDetail]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[now,setNow]=useState(Date.now()),[notice,setNotice]=useState('');
+ const [page,setPage]=useState(preparedFunding?'live':'markets'),[selected,setSelected]=useState(preparedFunding?.asset||'NVDA'),[marketData,setMarketData]=useState(null),[detail,setDetail]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[now,setNow]=useState(Date.now()),[notice,setNotice]=useState('');
  const [category,setCategory]=useState('all'),[search,setSearch]=useState('');
  const [inputs,setInputs]=useState({capital:100,allocation:40,days:7,spotFeeBps:30,perpFeeBps:5,slippageBps:50,gas:.2});const [stress,setStress]=useState(15);const req=useRef(0);
  const selectedRef=useRef(selected);selectedRef.current=selected;
@@ -48,7 +50,7 @@ function App(){
  {calcError&&<p className="inline-warning" role="alert">{calcError}</p>}{!calc&&!calcError&&<p className="inline-warning">Waiting for verified market data.</p>}{calc?.warnings.length>0&&<div className="warnings">{calc.warnings.map(w=><p key={w}><AlertTriangle size={13}/>{w}</p>)}</div>}
  <button className="primary full" onClick={()=>setPage('live')}>Go to live trading</button><p className="button-note">Estimates only. Review live quotes before trading.</p></div></section></div></>}
  {page==='history'&&<FundingHistory initialAsset={selected}/>}
- {page==='live'&&<LiveDesk initialAsset={selected}/>}
+ {page==='live'&&<LiveDesk initialAsset={selected} signingRequest={preparedFunding}/>}
  {page==='token'&&<EquicToken onScanner={()=>setPage('scanner')}/>}
  {page==='scanner'&&<OpportunityScanner costs={inputs} onInspect={(id,values)=>{setSelected(id);setInputs(values);setPage('markets');setNotice('');}}/>}
  {page==='method'&&<div className="method-layout"><section className="panel method-intro"><div className="eyebrow">THE IDEA</div><h2>Own the asset.<br/>Hedge the direction.<br/><span>Measure the carry.</span></h2><p>Spot crypto or a tokenized stock is paired with a matching short perpetual. When funding is positive, the short receives payments. Both legs still carry basis, issuer, market and execution risk.</p><div className="formula">Spot P&L + short P&L<br/>+ funding − every cost</div><p>There is no guaranteed yield. Live trading uses separate wallet-signed spot trades and perpetual orders. A modeled profit is a research result, not proof that the same fills are available.</p></section><div className="method-sections">{[
