@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const address='0x1111111111111111111111111111111111111111',url=process.env.TEST_URL||'http://127.0.0.1:18957/equic/';
 const browser=await chromium.launch({headless:true,executablePath:'/home/ops/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'}),page=await browser.newPage({viewport:{width:1280,height:812}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-let standard=false,delay=false,release=null,checks=0;
+let standard=false,delay=false,release=null,checks=0;const failedAccountReads=[];page.on('response',r=>{if(r.url().includes('/api/live/account')&&r.status()>=400)failedAccountReads.push(r.status());});
 const check=(v,m)=>{assert.ok(v,m);checks++;};
 const market=()=>({id:'BTC',name:'Bitcoin',coin:'BTC',stock:'UBTC',kind:'crypto',available:true,bridgeVerified:true,multiplier:{value:1,valid:true,at:Date.now()},perp:{mark:60000,funding:.00001,szDecimals:5,at:Date.now()},spot:{price:60000,depthUsd:1000000,at:Date.now()}});
 const account=()=>({at:Date.now(),address,asset:'BTC',stock:'0',usdc:'0',gas:null,position:null,orders:[],withdrawable:0,accountValue:0,assetId:0,szDecimals:5,mode:'disabled',collateralToken:0,active:{leverage:{type:'cross',value:10},maxTradeSzs:['10','10']}});
@@ -11,7 +11,7 @@ await page.route('**/api/**',async route=>{const p=new URL(route.request().url()
  if(p==='/api/markets')out={at:Date.now(),markets:[market()]};
  else if(p==='/api/detail')out={at:Date.now(),market:market(),history:[],book:{time:Date.now(),levels:[[{px:'59999',sz:'100'}],[{px:'60001',sz:'100'}]]}};
  else if(p==='/api/live/funding-balances')out={address,at:Date.now(),gas:'0.27',elysium:'0',perps:0,spot:0,xyz:0,mode:standard?'disabled':'default',hasExposure:false};
- else if(p==='/api/live/account'){if(delay)await new Promise(r=>release=r);if(!standard)return route.fulfill({status:400,json:{error:'Trading currently requires Hyperliquid Standard account mode. Complete account setup.'}});out=account();}
+ else if(p==='/api/live/account'){if(delay)await new Promise(r=>release=r);out=standard?account():{at:Date.now(),address,asset:'BTC',state:'setup-required',tradingReady:false,mode:'default',message:'Trading currently requires Hyperliquid Standard account mode. Complete account setup.'};}
  else if(p==='/api/live/core-quote')out={enoughBalance:false};
  else throw Error('Unexpected request '+p);
  return route.fulfill({json:out});
@@ -22,7 +22,7 @@ const onScreen=async locator=>locator.evaluate(e=>{const r=e.getBoundingClientRe
 try{
  await page.goto(url+'#funding=hyperliquid&asset=BTC&wallet='+address+'&budget=0.15&cap=10');
  await expect(page.getByRole('region',{name:'Spot trading'})).toContainText('Connect your wallet above');checks++;
- await page.getByRole('button',{name:'Connect Browser wallet'}).click();await expect(page.getByRole('status')).toContainText('Standard account mode');
+ await page.getByRole('button',{name:'Connect Browser wallet'}).click();await expect(page.getByRole('note',{name:'Account setup required'})).toContainText('Standard account mode');check(await page.getByRole('status').count()===0,'expected setup state does not create a background error banner');await expect(page.locator('.live-controls')).toContainText('Account setup required');checks++;
  const spot=page.getByRole('region',{name:'Spot trading'}),perp=page.getByRole('region',{name:'Short hedge'});
  delay=true;await spot.getByRole('button',{name:'Review spot purchase'}).scrollIntoViewIfNeeded();await spot.getByRole('button',{name:'Review spot purchase'}).click();
  await expect(spot.getByRole('button',{name:'Checking spot…'})).toBeDisabled();await expect(spot.getByRole('status')).toContainText('Checking spot balances');checks+=2;
@@ -35,5 +35,5 @@ try{
  await page.evaluate(()=>window.rejectWalletCheck=true);await spot.getByRole('button',{name:'Review spot purchase'}).click();await expect(spot.getByRole('status')).toContainText('Unlock your wallet');check(await onScreen(spot.getByRole('status')),'wallet failure is visible rather than appearing above the funding panel');
  check((await page.evaluate(()=>window.walletCalls)).every(m=>['eth_accounts','eth_requestAccounts','eth_chainId'].includes(m)),'blocked flows never request a signature or broadcast');
  for(const width of[320,390,768,1280]){await page.setViewportSize({width,height:812});await spot.getByRole('button',{name:'Review spot purchase'}).click();await expect(spot.getByRole('status')).toContainText('Unlock your wallet');check(await onScreen(spot.getByRole('status')),'feedback on screen at '+width);check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow at '+width);}
- check(errors.length===0,errors.join('\n'));console.log(`${checks} action feedback browser checks passed; no signatures or mainnet transactions.`);
+ check(failedAccountReads.length===0,'onboarding and repeated reads do not produce account HTTP errors');check(errors.length===0,errors.join('\n'));console.log(`${checks} action feedback browser checks passed; no signatures or mainnet transactions.`);
 }finally{await browser.close();}
