@@ -28,6 +28,7 @@ Research needs no wallet. Live trading requires an injected EVM wallet, funded E
 - Hyperliquid HIP-3 short hedges sized to actual holdings, isolated 2× leverage, reduce-only close, partial fills and uncertain-result reconciliation.
 - Actual venue balances, fills, funding payments and exportable local operation history.
 - SPY and QQQ research-only proxy markets, excluded from live execution.
+- Persistent hourly funding archive with up to 365 days of backfill, custom UTC windows, cost-adjusted constant-notional funding estimates and CSV export.
 - Interactive 24-hour / seven-day funding chart and heatmap with keyboard hour inspection and explicit missing observations.
 - Capital-allocation ring, funding scenario comparison and reconciled cost breakdown.
 - Dark violet-and-black workspace with top navigation and responsive strategy controls.
@@ -57,7 +58,7 @@ See [live execution design and boundaries](docs/live-execution.md). No funded ma
 
 ## HEDGED token
 
-The HEDGED utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate model candidates, supports saved local rules and in-page monitoring, and exports model results. Token payments, membership locking and fee discounts are planned but inactive pending verified contracts and commercial terms. No official HEDGED token address is configured. See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.
+The HEDGED utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate model candidates, supports saved local rules and in-page monitoring, and exports model results. Premium eligibility is holding at least 0.1% of total token supply. The Telegram wallet and strategy review are implemented; automatic trading remains disabled pending token configuration, signing-model confirmation and funded validation. No official HEDGED token address is configured. See [funding archive and Premium](docs/funding-and-premium.md). See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.
 
 ## License
 

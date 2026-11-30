@@ -46,7 +46,7 @@ await page.evaluate(()=>localStorage.setItem('equity-carry.portfolio.v1','legacy
 await page.reload();await expect(page.getByRole('button',{name:/paper|portfolio/i})).toHaveCount(0);assertions++;
 await expect(page.getByText('Your saved portfolio could not be read.',{exact:false})).toHaveCount(0);assertions++;
 if(await page.evaluate(()=>localStorage.getItem('equity-carry.portfolio.v1'))!=='legacy-backup')throw Error('Retired browser data was modified');assertions++;
-await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button')).toHaveCount(5);assertions++;
+await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button')).toHaveCount(6);assertions++;
 await page.getByRole('button',{name:'Go to live trading',exact:true}).click();await expect(page.getByRole('heading',{name:'From research to execution.'})).toBeVisible();assertions++;
 await page.getByRole('button',{name:'Method & sources'}).click();await expect(page.getByRole('heading',{name:'A hedge is not a guarantee.'})).toBeVisible();assertions++;
 for(const width of [320,390,768,1024,1440,1920]){await page.setViewportSize({width,height:1000});for(const nav of ['Markets','Live trading','Scanner','HEDGED','Method & sources']){await page.getByRole('button',{name:nav,exact:true}).click();const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);if(overflow)throw Error(`Page overflow at ${width}, ${nav}`);assertions++;}}

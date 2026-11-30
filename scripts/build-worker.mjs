@@ -13,3 +13,5 @@ console.log('Worker bundle and hosting manifest built.');
 
 await copyFile('deploy/node-server.mjs','dist/node-server.mjs');
 await writeFile('dist/package.json',JSON.stringify({type:'module',private:true}));
+
+await build({entryPoints:['server/runtime.mjs'],outfile:'dist/runtime.mjs',bundle:true,format:'esm',platform:'node',target:'node22'});

@@ -27,3 +27,11 @@ test('production process starts through the current-release symlink',async t=>{
  const port=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Server did not start')),10000);child.stdout.on('data',b=>{const m=b.toString().match(/127\.0\.0\.1:(\d+)/);if(m){clearTimeout(timeout);resolve(Number(m[1]));}});child.on('exit',code=>{clearTimeout(timeout);reject(Error(`Server exited: ${code}`));});});
  assert.deepEqual(await(await fetch(`http://127.0.0.1:${port}/equic/api/health`)).json(),{ok:true});
 });
+test('premium mutation adapter rejects off-origin requests, large bodies and non-JSON',async t=>{
+ let calls=0;const server=makeServer({fetch:async()=>new Response('static')},{runtime:{fetch:async()=>{calls++;return Response.json({ok:true});}}});server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();server.close();});const base=`http://127.0.0.1:${server.address().port}`;
+ const post=(headers,body='{}')=>fetch(base+'/equic/api/premium/action',{method:'POST',headers,body});
+ assert.equal((await post({'origin':'https://evil.example','content-type':'application/json'})).status,403);
+ assert.equal((await post({'origin':base,'content-type':'text/plain'})).status,415);
+ assert.equal((await post({'origin':base,'content-type':'application/json'},'x'.repeat(17000))).status,413);
+ assert.equal(calls,0);assert.equal((await post({'origin':base,'content-type':'application/json'})).status,200);assert.equal(calls,1);
+});
