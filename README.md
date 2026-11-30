@@ -1,5 +1,7 @@
 # HEDGED
 
+[Website](https://hedged.cash/) · [Source code](https://github.com/vincenzofamoso/equity-carry) · [MIT license](LICENSE)
+
 HyperCore crypto spot + Elysium equity spot + matching Hyperliquid perpetual research and wallet trading, with live funding, hedge scenarios and execution reviews.
 
 **Live trading uses real funds through the connected wallet.** It supports HyperCore crypto spot orders, Elysium stock swaps and matching Hyperliquid short hedges. Trading requires an injected EVM wallet and Hyperliquid Standard account mode, with each venue funded separately. HEDGED never holds keys or custody. No profitability is promised; the two legs are not atomic.
@@ -56,3 +58,7 @@ See [live execution design and boundaries](docs/live-execution.md). No funded ma
 ## HEDGED token
 
 The HEDGED utility page and free opportunity scanner are available in the top navigation. The scanner evaluates current-rate model candidates, supports saved local rules and in-page monitoring, and exports model results. Token payments, membership locking and fee discounts are planned but inactive pending verified contracts and commercial terms. No official HEDGED token address is configured. See `docs/architecture.md` for boundaries. Run `node tests/utility-browser.mjs` against the local production build, or set `TEST_URL`.
+
+## License
+
+HEDGED source code is available under the [MIT License](LICENSE). Third-party dependencies retain their respective licenses.

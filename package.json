@@ -29,5 +29,6 @@
     "@nktkas/hyperliquid": {
       "valibot": "1.4.2"
     }
-  }
+  },
+  "license": "MIT"
 }
