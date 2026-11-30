@@ -1,0 +1,12 @@
+HEDGED X banner concept v1
+Created: 2026-11-30
+Project class: utility
+Purpose: profile branding, tagline exploration
+Generation: built-in imagegen, opaque RGB PNG, 2172 x 724 (3:1)
+Reference: public/brand/hedged-mark.png
+Draft tagline: See both sides before you trade.
+Alternatives: Take a position, keep your balance. / Every position deserves a plan.
+Status: delivered for review; not uploaded to X or applied to the website.
+
+Prompt:
+Create a finished exceptionally clean premium X/Twitter profile header banner for HEDGED, a crypto and equities hedge research and wallet trading platform. Use case ads-marketing. Canvas very wide 3:1 aspect ratio, ideally 1500x500 pixels. Input image is the authoritative HEDGED logo to incorporate, not a composition to reproduce: preserve its exact recognizable folded H silhouette, violet left half and charcoal ink right half, lavender inner folds; do not invent a different symbol. Fully opaque background, no alpha. Art direction: sophisticated minimalist financial software brand, beautiful smooth horizontal gradient from rich deep purple #482078 at far left through #231333 to almost black #08090e at far right. Restrained lavender ambient illumination, extremely subtle fine grain, abundant negative space. One polished logo plus wordmark lockup in the middle-right safe region, roughly x=420 to 1260 and y=140 to 320 on a 1500x500 canvas. Logo immediately to the left of the word HEDGED with a tight tasteful gap; logo about the height of the wordmark, not enormous. HEDGED in large immaculate off-white bold modern geometric sans typography, confident and highly legible. Below the wordmark, medium sized soft lavender sans type, exactly this single sentence on one line: 'See both sides before you trade.' Small optional 'hedged.cash' aligned with wordmark at lower right of the lockup, still within y=340. Only those three exact text strings. Keep lower-left 350x190 area completely clear of text or marks for the X avatar overlay, and generous safe padding at all edges. No arrows, no charts, no candlesticks, no coins, no badges, no buttons, no marketing paragraphs, no mockup border, no watermarks, no noisy decorations. Deliver the actual flat banner artwork edge to edge.
