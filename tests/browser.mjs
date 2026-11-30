@@ -35,8 +35,8 @@ await page.getByLabel('Perpetual premium change in percentage points').fill('-10
 if(!(number(await page.locator('.scenario-result strong').innerText())>0))throw Error('Profitable hypothetical should show positive net');assertions++;
 if(number(await page.locator('.projection .net-row strong').innerText())!==projected)throw Error('Scenario must not silently change the planner baseline');assertions++;
 await page.getByRole('button',{name:'Gap unchanged',exact:true}).click();
-await page.getByLabel('Spot allocation',{exact:true}).fill('50');await expect(page.locator('.allocation-orbit svg')).toHaveAttribute('aria-label',/50% spot allocation/);assertions++;
-await page.getByLabel('Spot allocation',{exact:true}).fill('65');
+await page.getByLabel('Spot allocation',{exact:true}).fill('30');await expect(page.locator('.allocation-orbit svg')).toHaveAttribute('aria-label',/30% spot allocation/);assertions++;
+await page.getByLabel('Spot allocation',{exact:true}).fill('40');
 await page.getByRole('button',{name:'Research SPY'}).click();await expect(page.locator('.hedge-notice')).toBeVisible();assertions++;
 await page.getByRole('button',{name:'Research NVDA'}).click();
 await page.getByLabel('MODEL CAPITAL').fill('10000');await expect(page.locator('.hedge-notice').filter({hasText:'fails entry checks'})).toBeVisible();assertions++;

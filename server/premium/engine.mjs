@@ -1,8 +1,10 @@
+import {hedgeExit,HEDGE_RULES} from '../../src/hedge-capital.mjs';
 import {opportunity} from '../../src/premium-policy.mjs';
 import {hedgeSize} from '../../src/live-core.mjs';
 import {HOUR} from '../../src/history-model.mjs';
 import {MATCHED_ASSETS} from '../../src/registry.mjs';
-const roundDown=(n,d)=>Math.floor((n+Number.EPSILON)*10**d)/10**d;
+import {parseUnits,formatUnits} from 'viem';
+const roundDown=(n,d)=>Number(formatUnits(parseUnits(String(n),18)/10n**BigInt(18-d),d));
 export class HedgeEngine {
   constructor({store,venue,membership,notify=async()=>{},now=()=>Date.now()}){Object.assign(this,{store,venue,membership,notify,now});this.busy=new Set();}
   async preview(address,policy){const results=[];for(const id of policy.markets){try{results.push({...opportunity(await this.venue.snapshot(id,address),policy,this.now()),eligible:true});}catch(e){results.push({asset:id,eligible:false,reason:e.message});}}return results.sort((a,b)=>Number(b.eligible)-Number(a.eligible)||(b.net??0)-(a.net??0));}
@@ -13,6 +15,7 @@ export class HedgeEngine {
       if(this.store.unresolved(id).length){this.store.patch(id,{status:'halted',message:'Order submission unresolved; check venue fills before resuming.'});return;}
       if(s.position){await this.manage(s);return;}
       if(s.status!=='active')return;
+      if(s.policy.version!==HEDGE_RULES.version||s.policy.leverage!==1){this.store.patch(id,{status:'paused',message:'Review and approve the new 1x capital policy before opening another hedge.'});return;}
       if(this.now()>=s.policy.expiresAt-5*60_000){this.store.patch(id,{status:'paused',message:'Permission is expiring; no new entries.'});return;}
       const access=await this.membership(s.address);if(!access.eligible){this.store.patch(id,{status:'paused',message:'Hold at least 0.1% of total supply to open new hedges.'});return;}
       const candidates=await this.preview(s.address,s.policy);const best=candidates.find(c=>c.eligible);
@@ -21,18 +24,23 @@ export class HedgeEngine {
     }catch(e){this.store.patch(id,{status:'halted',message:String(e.message).slice(0,180)});await this.notify(id,'HEDGED paused trading. Open the Mini App to review the position and order status.');}
     finally{this.busy.delete(id);}
   }
+  requireCapital(acc,fresh){
+    const b=fresh.budget,spot=b.spotCash+(b.costs+b.reserve)/2,perps=b.margin+(b.costs+b.reserve)/2;
+    if(!Number.isFinite(Number(acc.usdc))||!Number.isFinite(acc.withdrawable)||!Number.isFinite(acc.accountValue)||Number(acc.usdc)<spot||acc.withdrawable<perps)throw Error(`Fund at least $${spot.toFixed(2)} spot USDC and $${perps.toFixed(2)} perpetual USDC for 1x margin and reserves`);
+  }
   async open(s,candidate){
     const id=s.user_id,a=MATCHED_ASSETS.find(a=>a.id===candidate.asset);
     if(!a||a.spotVenue!=='hypercore')throw Error('Market cannot be automated');
     let snap=await this.venue.snapshot(a.id,s.address),fresh=opportunity(snap,s.policy,this.now());
     let acc=await this.venue.account(a.id,s.address);
     if(Number(acc.stock)>0||acc.position||acc.orders.length)throw Error('Use a clean dedicated wallet with no existing position or orders in this market');
-    if(Number(acc.usdc)<fresh.notional*1.01||acc.withdrawable<fresh.notional/2*1.2)throw Error('Fund both spot USDC and perpetual margin before activation');
+    this.requireCapital(acc,fresh);
     await this.venue.leverage(s,a.id,acc);
     // Every entry rechecks eligibility and quotes after leverage setup.
     if(!(await this.membership(s.address)).eligible)throw Error('Token eligibility changed before entry');
     snap=await this.venue.snapshot(a.id,s.address);fresh=opportunity(snap,s.policy,this.now());acc=await this.venue.account(a.id,s.address);
-    if(Number(acc.usdc)<fresh.notional*1.01||acc.withdrawable<fresh.notional*.6||acc.orders.length||acc.position)throw Error('Account changed before entry');
+    this.requireCapital(acc,fresh);
+    if(acc.orders.length||acc.position||Number(acc.stock)>0)throw Error('Account changed before entry');
     const position={asset:a.id,spotQty:0,shortQty:0,openedAt:this.now(),notional:fresh.notional,baselineEquity:Number(acc.usdc)+acc.accountValue,state:'opening'};
     this.store.patch(id,{position});
     const order=this.venue.makeOrder(a.id,'spot-buy',fresh.notional,snap,acc,s.policy);
@@ -46,11 +54,13 @@ export class HedgeEngine {
     try{
       snap=await this.venue.snapshot(a.id,s.address);
       const size=hedgeSize(String(position.spotQty),String(a.ratio),acc.szDecimals);
-      if(acc.withdrawable<Number(size)*snap.mark*.6)throw Error('Margin changed after spot fill');
-      if(Number(size)*snap.mark>s.policy.maxPerMarket||Number(size)*snap.mark>s.policy.capital*.6)throw Error('Short notional moved beyond the approved budget');
+      const shortValue=Number(size)*Math.max(snap.mark,Number(snap.perpBook.levels[1][0].px))*(1+s.policy.slippageBps/10000);
+      if(!Number.isFinite(shortValue)||acc.withdrawable<shortValue+fresh.costs/2+fresh.budget.reserve/2)throw Error('1x margin changed after spot fill');
+      if(shortValue>s.policy.maxPerMarket||shortValue>fresh.budget.margin||fresh.budget.spotCash+shortValue+fresh.costs+fresh.budget.reserve>s.policy.capital)throw Error('Short notional moved beyond the approved budget');
+      if(Number(size)*snap.oracle*fresh.rate*s.policy.holdHours-fresh.costs<s.policy.minNetUsd)throw Error('Actual credited size cannot cover modeled costs');
       const shortOrder=this.venue.makeOrder(a.id,'short-open',size,snap,acc,s.policy);
       const short=await this.venue.send(s,a.id,'short-open',shortOrder);
-      position.shortQty=short.state==='rejected'?0:Number(short.filled);position.state='open';this.store.patch(id,{position});
+      position.shortQty=short.state==='rejected'?0:Number(short.filled);position.entryPrice=Number(short.price);position.state='open';this.store.patch(id,{position});
       if(short.state!=='filled'){closingAttempted=true;this.store.patch(id,{status:'closing',message:'Partial hedge; closing the matched trade instead of leaving unhedged exposure.'});await this.close({...s,position});return;}
       const residual=Math.abs(position.spotQty*a.ratio-position.shortQty)*snap.mark;
       if(residual>1){closingAttempted=true;this.store.patch(id,{status:'closing'});await this.close({...s,position});return;}
@@ -63,11 +73,18 @@ export class HedgeEngine {
   }
   async manage(s){
     const p=s.position;if(!p||p.state==='opening')throw Error('Interrupted entry requires reconciliation');
-    const a=MATCHED_ASSETS.find(a=>a.id===p.asset),acc=await this.venue.account(p.asset,s.address),snap=await this.venue.snapshot(p.asset,s.address);
+    const a=MATCHED_ASSETS.find(a=>a.id===p.asset);let acc,snap;
+    try{[acc,snap]=await Promise.all([this.venue.account(p.asset,s.address),this.venue.snapshot(p.asset,s.address)]);}catch{
+      // A transient read outage must not permanently disable position monitoring.
+      this.store.patch(s.user_id,{message:'Venue data unavailable. Monitoring will retry; check the position on Hyperliquid.'});return;
+    }
     const short=Number(acc.position?.szi??0),tolerance=10**-acc.szDecimals;
     if(short>0||Math.abs(-short-p.shortQty)>tolerance||Number(acc.stock)+10**-a.weiDecimals<p.spotQty)throw Error('Position changed outside the bot; manual reconciliation required');
     const equity=Number(acc.usdc)+acc.accountValue+Number(acc.stock)*snap.spotBook.levels[0][0].px;
-    const loss=p.baselineEquity-equity,liq=Number(acc.position?.liquidationPx),marginDanger=Number.isFinite(liq)&&liq>0&&liq<=snap.mark*1.15;
+    const loss=p.baselineEquity-equity;
+    let risk;try{risk=hedgeExit({entryPrice:acc.position?.entryPx??p.entryPrice,liquidationPrice:acc.position?.liquidationPx,mark:snap.mark});}catch{risk={close:true,trigger:null};}
+    const marginDanger=risk.close;
+    this.store.patch(s.user_id,{position:{...p,exitTrigger:risk.trigger},message:marginDanger?'Margin exit triggered.':'Hedge monitored at 1x entry margin; exit trigger updated.'});
     const latest=snap.history.slice(-3),negative=latest.length===3&&latest.every(r=>r.fundingRate<=0);
     if(s.status==='closing'||this.now()>=s.policy.expiresAt-120000||this.now()-p.openedAt>=s.policy.holdHours*HOUR||loss>=s.policy.capital*s.policy.maxLossPct/100||marginDanger||negative){this.store.patch(s.user_id,{status:'closing',message:'Closing under the approved exit policy.'});await this.close(s);}
   }

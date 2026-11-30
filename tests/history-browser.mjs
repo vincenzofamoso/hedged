@@ -9,6 +9,7 @@ await page.getByLabel('History market').selectOption('BTC');await page.getByLabe
 assert.equal(await page.getByRole('img',{name:'Settled funding / hour · positive pays shorts',exact:true}).count(),1);checks++;
 assert(await page.locator('body').innerText().then(t=>t.includes('not proof of achievable trading profit')));checks++;
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));checks++;
+const calculator=page.getByRole('region',{name:'1x hedge calculator'});await calculator.getByLabel('Hedge budget',{exact:true}).fill('1000');assert((await calculator.innerText()).includes('$100.00'));checks++;await calculator.getByLabel('Assumed hourly funding').fill('0');assert((await calculator.getByRole('status').innerText()).includes('Skip:'));checks++;await calculator.getByLabel('Hedge budget',{exact:true}).fill('-1');assert(await calculator.getByRole('alert').isVisible());checks++;await calculator.getByLabel('Hedge budget',{exact:true}).fill('1000');
 const exportButton=page.getByRole('button',{name:'Export hourly CSV'});if(await exportButton.isEnabled()){const [d]=await Promise.all([page.waitForEvent('download'),exportButton.click()]);assert(d.suggestedFilename().includes('BTC'));checks++;}
 await page.getByRole('button',{name:'HEDGED',exact:true}).click();await page.getByRole('heading',{name:'Stay hedged, on your terms.'}).waitFor();checks++;
 await page.goto(base+'?premium=1');await page.getByRole('heading',{name:/Your capital.*Your limits/}).waitFor();await page.getByText(/automatic orders are disabled/).waitFor();checks++;

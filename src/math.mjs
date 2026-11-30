@@ -12,8 +12,8 @@ export function plan(market,input,book){
  const fresh=Date.now()-(market.perp.at??0)<90000&&Date.now()-(market.spot.at??0)<90000&&Date.now()-(book?.time??0)<60000;
  const sell=bookFill(book?.levels?.[0],hedgeQty),buy=bookFill(book?.levels?.[1],hedgeQty);
  const costs=amount-tokenQty*spot*(1-slip)+(amount+tokenQty*spot*(1-slip))*spotFee+hedgeQty*((sell.average??perp)+(buy.average??perp))*perpFee+gas+(sell.complete&&buy.complete?(buy.average-sell.average)*hedgeQty:0);
- const hourly=finite(market.perp.funding,'Funding',-1,1),gross=notional*hourly*24*days,net=gross-costs,margin=capital-amount-amount*spotFee-notional*perpFee-gas/2;
- const leverage=notional/margin,maintenance=notional/(maxLeverage*2),shockRoom=(margin-maintenance)/notional*100;
+ const hourly=finite(market.perp.funding,'Funding',-1,1),gross=notional*hourly*24*days,net=gross-costs,margin=Math.max(0,Math.min(notional,capital-amount-costs-capital*.1));
+ const leverage=notional/margin,maintenance=notional/(maxLeverage*2),shockRoom=(margin-maintenance)/(notional+maintenance)*100;
  const core=market.spotVenue==='hypercore',spotLimit=core?market.spot?.paperLimit??0:(market.spot?.liquidity??0)*.02;
  const spotBuy=core?bookFill(market.spot?.book?.levels?.[1],tokenQty):null,spotSell=core?bookFill(market.spot?.book?.levels?.[0],tokenQty):null;
  const spotCovered=!core||(spotBuy.complete&&spotSell.complete&&spotBuy.average<=spot*(1+slip)&&spotSell.average>=spot*(1-slip));
@@ -27,11 +27,11 @@ export function plan(market,input,book){
  if(!spotCovered)warnings.push('Spot book cannot cover both legs within modeled slippage.');
  if(notional<10)warnings.push('Perpetual notional is below the $10 venue minimum.');
  if(!sell.complete||!buy.complete)warnings.push('Observed perpetual book cannot cover both entry and exit.');
- if(leverage>Math.min(3,market.perp.maxLeverage))warnings.push('Hedge exceeds the conservative leverage limit.');
+ if(leverage>1)warnings.push('Budget cannot cover 1x margin, full modeled costs and a 10% cash reserve. Reduce spot allocation.');
  if(shockRoom<15)warnings.push('Short margin has less than 15% indicative upside room.');
  if(hourly<=0)warnings.push('Funding currently costs the short.');
  if(net<=0)warnings.push('Projected funding does not cover modeled round-trip costs.');
- return {spotReference:spot,perpReference:perp,multiplier:mult,maxLeverage,capital,allocation,days,amount,tokenQty,hedgeQty,notional,margin,leverage,shockRoom,costs,gross,net,annualizedNet:net/capital*365/days,breakEvenHours:hourly>0?costs/(notional*hourly):null,entryPerp:sell.average,exitPerp:buy.average,spotEntry:spot*(1+slip),spotExit:spot*(1-slip),warnings,fresh,residualExposure:(tokenQty*mult-hedgeQty)*perp,paperAllowed:notional>=10&&fresh&&['equity','crypto'].includes(market.kind)&&market.multiplier?.valid&&market.bridgeVerified&&sell.complete&&buy.complete&&margin>0&&amount<=spotLimit&&spotCovered&&leverage<=Math.min(3,market.perp.maxLeverage)&&shockRoom>=15,assumptions:{spotFee,perpFee,slip,gas},hourly};
+ return {spotReference:spot,perpReference:perp,multiplier:mult,maxLeverage,capital,allocation,days,amount,tokenQty,hedgeQty,notional,margin,leverage,shockRoom,costs,gross,net,annualizedNet:net/capital*365/days,breakEvenHours:hourly>0?costs/(notional*hourly):null,entryPerp:sell.average,exitPerp:buy.average,spotEntry:spot*(1+slip),spotExit:spot*(1-slip),warnings,fresh,residualExposure:(tokenQty*mult-hedgeQty)*perp,paperAllowed:notional>=10&&fresh&&['equity','crypto'].includes(market.kind)&&market.multiplier?.valid&&market.bridgeVerified&&sell.complete&&buy.complete&&margin>0&&amount<=spotLimit&&spotCovered&&leverage<=1&&shockRoom>=15,assumptions:{spotFee,perpFee,slip,gas},hourly};
 }
 export function fundingAccrual(position,records,end=Date.now()){
  const start=position.openedAt,latest=Math.min(end,position.closedAt??end);const first=(Math.floor(start/HOUR)+1)*HOUR,last=Math.floor(latest/HOUR)*HOUR;

@@ -2,6 +2,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {generatePrivateKey,privateKeyToAccount} from 'viem/accounts';
 import {isAddress,verifyMessage} from 'viem';
 import {telegramUser,cleanEnvelope,encryptDelegate} from './security.mjs';
+import {HEDGE_RULES} from '../../src/hedge-capital.mjs';
 import {premiumPolicy} from '../../src/premium-policy.mjs';
 export function premiumApi({store,engine,venue,botToken,encryptionKey,tokenConfig={},botUsername=null,enabled=false}){
  const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
@@ -45,6 +46,7 @@ export function premiumApi({store,engine,venue,botToken,encryptionKey,tokenConfi
    if(body.action==='activate'||body.action==='resume'){
     if(!config.executionEnabled)throw Error(config.reason??'Execution is not enabled');
     if(!['draft','paused'].includes(s.status)||s.position||store.unresolved(id).length)throw Error('Resolve the previous position before enabling new trades');
+    if(s.policy.version!==HEDGE_RULES.version||s.policy.leverage!==1)throw Error('Approve the new 1x strategy policy');
     if(s.policy.expiresAt<Date.now()+300000)throw Error('Approve a fresh strategy and permission');
     if(!(await engine.membership(s.address)).eligible)throw Error('Hold at least 0.1% of the official token total supply');
     await venue.grant(s);store.patch(id,{status:'active',message:'Authorized. Waiting for an opportunity within your limits.'});

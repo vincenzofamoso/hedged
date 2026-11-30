@@ -4,12 +4,12 @@ import {FundingStore} from '../server/funding-store.mjs';
 import {fundingEstimate,historyWindow,HOUR} from '../src/history-model.mjs';
 const now=Date.now(),end=Math.floor(now/HOUR)*HOUR;
 test('funding estimate sums positive and negative settlements, excludes entry boundary and charges all four executions',()=>{
- const model=fundingEstimate([{time:end-2*HOUR,fundingRate:.5},{time:end-HOUR,fundingRate:.001},{time:end,fundingRate:-.0002}],{start:end-2*HOUR,end,capital:1000,allocation:60,spotFeeBps:10,perpFeeBps:5,slippageBps:10,fixedCosts:1});
- assert.equal(model.gross,.48);assert.equal(model.costs,5.2);assert.equal(model.observed,2);assert.equal(model.missing,0);assert.equal(model.negativeHours,1);
+ const model=fundingEstimate([{time:end-2*HOUR,fundingRate:.5},{time:end-HOUR,fundingRate:.001},{time:end,fundingRate:-.0002}],{start:end-2*HOUR,end,capital:1000,allocation:40,spotFeeBps:10,perpFeeBps:5,slippageBps:10,fixedCosts:1});
+ assert(Math.abs(model.gross-.32)<1e-12);assert(Math.abs(model.costs-3.8)<1e-12);assert.equal(model.observed,2);assert.equal(model.missing,0);assert.equal(model.negativeHours,1);
 });
 test('gaps never become fabricated zero-rate observations and duplicates are idempotent',()=>{
  const model=fundingEstimate([{time:end,fundingRate:.001},{time:end,fundingRate:.001}],{start:end-3*HOUR,end,capital:1000});assert.equal(model.observed,1);assert.equal(model.missing,2);assert.equal(model.curve.length,1);
- assert.throws(()=>historyWindow(0,now));assert.throws(()=>historyWindow(now,now+HOUR));assert.throws(()=>fundingEstimate([],{start:0,end,capital:'',allocation:60}));
+ assert.throws(()=>historyWindow(0,now));assert.throws(()=>historyWindow(now,now+HOUR));assert.throws(()=>fundingEstimate([],{start:0,end,capital:'',allocation:40}));
 });
 test('archive validates identities, persists ordered unique rows and rolls back malformed pages',t=>{
  const store=new FundingStore(':memory:');t.after(()=>store.close());

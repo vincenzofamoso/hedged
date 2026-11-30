@@ -1,14 +1,15 @@
 import {MATCHED_ASSETS} from './registry.mjs';
-import {freshBook} from './hypercore.mjs';
+import {hedgeCapital,HEDGE_RULES} from './hedge-capital.mjs';
+import {coreOrder,freshBook} from './hypercore.mjs';
 import {HOUR} from './history-model.mjs';
 export function premiumPolicy(input, now=Date.now()) {
   if(!input||typeof input!=='object')throw Error('Strategy settings required');
   const read=(key,min,max,defaultValue)=>{const raw=input[key]??defaultValue,n=Number(raw);if(raw===''||!Number.isFinite(n)||n<min||n>max)throw Error(`Invalid ${key}`);return n;};
-  const capital=read('capital',30,100000),maxPerMarket=read('maxPerMarket',15,60000,capital*.6);
-  if(maxPerMarket>capital*.6)throw Error('Keep at least 40% of capital for margin and costs');
+  const capital=read('capital',35,100000),maxPerMarket=read('maxPerMarket',15,45000,capital*HEDGE_RULES.allocation);
+  if(maxPerMarket>capital*HEDGE_RULES.allocation)throw Error('Keep 1x margin and a 10% cash reserve: maximum notional is 45% of capital before costs');
   if(!Array.isArray(input.markets)||!input.markets.length||input.markets.length>17||input.markets.some(id=>!MATCHED_ASSETS.some(a=>a.id===id)))throw Error('Select verified matched markets');
   const expiresAt=read('expiresAt',now+5*60_000,now+30*24*HOUR,now+7*24*HOUR);
-  return {capital,maxPerMarket,markets:[...new Set(input.markets)],slippageBps:read('slippageBps',10,100,50),depthParticipation:.1,leverage:2,holdHours:read('holdHours',24,168,72),minNetUsd:read('minNetUsd',.01,10000,1),maxLossPct:read('maxLossPct',1,20,5),expiresAt,allocation:.6};
+  return {version:HEDGE_RULES.version,capital,maxPerMarket,markets:[...new Set(input.markets)],slippageBps:read('slippageBps',10,100,50),depthParticipation:.1,leverage:1,holdHours:read('holdHours',24,168,72),minNetUsd:read('minNetUsd',.01,10000,1),maxLossPct:read('maxLossPct',1,20,5),expiresAt,allocation:HEDGE_RULES.allocation};
 }
 export function tokenThreshold(balance,totalSupply){
   balance=BigInt(balance);totalSupply=BigInt(totalSupply);
@@ -39,13 +40,22 @@ export function opportunity(snapshot,policy,now=Date.now()) {
   const funding=Number(snapshot.funding);
   if(snapshot.funding===null||snapshot.funding===''||!Number.isFinite(funding))throw Error('Funding unavailable');
   const rate=Math.min(funding,average(recent),average([...hours.values()]));
-  const hedgeDollarRatio=perp.mid*a.ratio/spot.mid;
-  const size=Math.min(Math.min(policy.capital*.6,policy.maxPerMarket)/Math.max(1,hedgeDollarRatio),spot.capacity,perp.capacity/hedgeDollarRatio);
-  if(size<15)throw Error('Insufficient two-sided depth at your slippage limit');
+  if(policy.version!==HEDGE_RULES.version||policy.leverage!==1)throw Error('Approve the current 1x strategy before opening a hedge');
+  const mark=Number(snapshot.mark),oracle=Number(snapshot.oracle);
+  if(!(Number.isFinite(mark)&&mark>0&&Number.isFinite(oracle)&&oracle>0))throw Error('Verified mark and oracle prices required');
+  if(Math.abs(mark/perp.mid-1)>.02||Math.abs(oracle/perp.mid-1)>.02)throw Error('Mark or oracle basis exceeds 2%');
+  const hedgeDollarRatio=Math.max(mark,Number(snapshot.perpBook.levels[1][0].px))*a.ratio/spot.mid;
+  if([snapshot.spotFee,snapshot.perpFee].some(v=>v===null||v===''||v===undefined))throw Error('Verified fee tier unavailable');
   const spotFee=Number(snapshot.spotFee),perpFee=Number(snapshot.perpFee);
-  if(!Number.isFinite(spotFee)||!Number.isFinite(perpFee)||spotFee<0||perpFee<0)throw Error('Verified fee tier unavailable');
-  const costs=size*(2*(spotFee+perpFee)+4*policy.slippageBps/10000+(spot.spreadBps+perp.spreadBps)/10000);
-  const expectedFunding=size*rate*policy.holdHours,net=expectedFunding-costs;
+  const budget=hedgeCapital({capital:policy.capital,maxNotional:policy.maxPerMarket,hedgeRatio:hedgeDollarRatio,spotCapacity:spot.capacity,perpCapacity:perp.capacity,spotFee,perpFee,slippageBps:policy.slippageBps,spreadBps:spot.spreadBps+perp.spreadBps});
+  const size=budget.notional;
+  if(size<15)throw Error('Insufficient capital or two-sided depth at your slippage limit');
+  const quote=coreOrder(a,snapshot.spotBook,{side:'buy',value:String(size),slippage:policy.slippageBps,cloid:'0x'+'0'.repeat(32),now});
+  const decimals=snapshot.szDecimals;
+  if(!Number.isInteger(decimals)||decimals<0||decimals>8)throw Error('Verified perpetual size precision required');
+  const hedgeQty=Math.floor(Number(quote.order.s)*(1-spotFee)*a.ratio*10**decimals)/10**decimals;
+  if(hedgeQty*Math.min(mark,oracle)<10)throw Error('Rounded hedge is below the venue minimum');
+  const expectedFunding=hedgeQty*oracle*rate*policy.holdHours,costs=budget.costs,net=expectedFunding-costs;
   if(rate<=0||net<policy.minNetUsd)throw Error('Funding does not cover costs and your minimum return');
-  return {asset:a.id,notional:size,rate,expectedFunding,costs,net,capacity:Math.min(spot.capacity,perp.capacity),spotMid:spot.mid,perpMid:perp.mid,at:now,expiresAt:now+10000};
+  return {asset:a.id,notional:size,hedgeQty,rate,expectedFunding,costs,net,budget,returnPct:net/policy.capital*100,breakEvenHours:costs/(hedgeQty*oracle*rate),capacity:Math.min(spot.capacity,perp.capacity/hedgeDollarRatio),spotMid:spot.mid,perpMid:perp.mid,at:now,expiresAt:now+10000};
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {bookFill,plan,fundingAccrual,markPosition,validatePortfolio,HOUR} from '../src/math.mjs';
-export const input={capital:100,allocation:65,days:7,spotFeeBps:30,perpFeeBps:5,slippageBps:50,gas:.2};
+export const input={capital:100,allocation:40,days:7,spotFeeBps:30,perpFeeBps:5,slippageBps:50,gas:.2};
 export const market=()=>({id:'NVDA',kind:'equity',bridgeVerified:true,spot:{price:100,liquidity:10000,at:Date.now()},perp:{mark:100,funding:.00001,maxLeverage:20,szDecimals:4,at:Date.now()},multiplier:{value:1.01,valid:true}});
 export const book=()=>({time:Date.now(),levels:[[{px:'99.99',sz:'10'}],[{px:'100.01',sz:'10'}]]});
 export const position=()=>({version:1,id:'a',asset:'NVDA',status:'open',openedAt:Date.now(),multiplier:1.01,plan:plan(market(),input,book())});

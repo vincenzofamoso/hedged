@@ -25,7 +25,7 @@ Research needs no wallet. Live trading requires an injected EVM wallet, funded E
 
 - NVDA and MU wrapped-token bridge mapping and issuer-ratio validation.
 - Wallet-selected stock purchases/sales through pinned Uniswap V4 contracts, exact allowances, expiring Permit2 permissions and slippage bounds.
-- Hyperliquid HIP-3 short hedges sized to actual holdings, isolated 2× leverage, reduce-only close, partial fills and uncertain-result reconciliation.
+- Hyperliquid HIP-3 short hedges sized to actual holdings, isolated 1× leverage, reduce-only close, partial fills and uncertain-result reconciliation.
 - Actual venue balances, fills, funding payments and exportable local operation history.
 - SPY and QQQ research-only proxy markets, excluded from live execution.
 - Persistent hourly funding archive with up to 365 days of backfill, custom UTC windows, cost-adjusted constant-notional funding estimates and CSV export.
