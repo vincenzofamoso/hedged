@@ -30,5 +30,8 @@
       "valibot": "1.4.2"
     }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }

@@ -8,7 +8,7 @@ Type=simple
 User=equitycarry
 Group=equitycarry
 WorkingDirectory=/opt/equity-carry/current
-ExecStart=/usr/bin/node /opt/equity-carry/current/node-server.mjs
+ExecStart=/usr/local/bin/node /opt/equity-carry/current/node-server.mjs
 Environment=NODE_ENV=production
 Environment=PORT=18945
 Environment=BASE_PATH=/equic
