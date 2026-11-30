@@ -1,0 +1,9 @@
+HEDGED X banner v2
+Created: 2026-11-30
+Generation: built-in imagegen, opaque RGB PNG, 3:1
+Edit target: design/hedged-x-banner-v1.png
+Approved tagline: Stay hedged. Find your next opportunity.
+Status: banner artwork updated; not uploaded to X.
+
+Prompt:
+Use case: text-localization. Edit the supplied HEDGED X profile banner. Change only the tagline 'See both sides before you trade.' to exactly 'Stay hedged. Find your next opportunity.' Preserve the existing folded H logo, large HEDGED wordmark, close logo spacing, purple-left to ink-black-right gradient, subtle texture, minimalist layout and small hedged.cash domain. Keep the new tagline on one line beneath the wordmark, in the same lavender typography; slightly reduce its font size as needed to leave clear space before the domain, never overlap. Preserve the 3:1 aspect ratio and fully opaque background. Keep the lower left empty for the profile avatar. No arrows or added decorations. Output the flat finished banner.
