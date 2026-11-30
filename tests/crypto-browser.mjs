@@ -11,6 +11,7 @@ const market=()=>({...a,spot:coreReference(a,book()),bridgeVerified:true,availab
 await page.route('**/api/**',async route=>{const u=new URL(route.request().url()),p=u.pathname.replace(/^\/equic/,'');let out;try{
  if(p==='/api/markets')out={at:Date.now(),markets:ASSETS.map(x=>({...market(),...x}))};
  else if(p==='/api/detail')out={at:Date.now(),market:market(),book:{...book(),coin:'BTC'},history:[]};
+ else if(p==='/api/live/funding-balances')out={at:Date.now(),address,gas:'1',elysium:'0',perps:1000,spot:cash,xyz:0,mode,hasExposure:!!szi};
  else if(p==='/api/live/account'){if(mode!=='disabled')throw Error('Crypto execution currently requires Hyperliquid Standard account mode');out=account();}
  else if(p==='/api/live/core-quote')out={...coreOrder(a,book(),{side:u.searchParams.get('side'),value:u.searchParams.get('amount'),slippage:Number(u.searchParams.get('slippage')),cloid:u.searchParams.get('cloid')}),asset:a.id,address,enoughBalance:true,account:account()};
  else if(p==='/api/live/core-validate'){validateCoreOrder(a,book(),JSON.parse(u.searchParams.get('order')));out={ok:true};}
