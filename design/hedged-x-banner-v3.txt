@@ -1,0 +1,8 @@
+HEDGED X banner v3
+Generation: built-in imagegen, opaque RGB PNG, 3:1
+Edit target: design/hedged-x-banner-v2.png
+Change: removed hedged.cash from the banner.
+Status: delivered artwork; not uploaded to X.
+
+Prompt:
+Use case: precise-object-edit. Edit the supplied HEDGED X banner by removing only the small 'hedged.cash' text on the right beside the tagline. Fill that text area seamlessly with the existing dark background. Keep absolutely everything else unchanged: folded H logo, large HEDGED wordmark, exact tagline 'Stay hedged. Find your next opportunity.', typography, size, positions, purple-left to black-right gradient and texture. Do not reposition or enlarge anything. Preserve exact 3:1 aspect ratio and fully opaque background. Output finished flat banner.
