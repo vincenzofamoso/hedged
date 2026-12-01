@@ -11,7 +11,7 @@ await page.route('**/api/**',async route=>{const p=new URL(route.request().url()
  if(p==='/api/markets')out={at:Date.now(),markets:[market()]};
  else if(p==='/api/detail')out={at:Date.now(),market:market(),history:[],book:{time:Date.now(),levels:[[{px:'59999',sz:'100'}],[{px:'60001',sz:'100'}]]}};
  else if(p==='/api/live/funding-balances')out={address,at:Date.now(),gas:'0.27',elysium:'0',perps:0,spot:0,xyz:0,mode:standard?'disabled':'default',hasExposure:false};
- else if(p==='/api/live/account'){if(delay)await new Promise(r=>release=r);out=standard?account():{at:Date.now(),address,asset:'BTC',state:'setup-required',tradingReady:false,mode:'default',message:'Trading currently requires Hyperliquid Standard account mode. Complete account setup.'};}
+ else if(p==='/api/live/account'){if(delay)await new Promise(r=>release=r);out=standard?account():{at:Date.now(),address,asset:'BTC',state:'setup-required',tradingReady:false,mode:'default',message:'Trading requires Hyperliquid Standard account mode. Complete account setup in the funding panel before trading.'};}
  else if(p==='/api/live/core-quote')out={enoughBalance:false};
  else throw Error('Unexpected request '+p);
  return route.fulfill({json:out});
@@ -28,8 +28,19 @@ try{
  await expect(spot.getByRole('button',{name:'Checking spot…'})).toBeDisabled();await expect(spot.getByRole('status')).toContainText('Checking spot balances');checks+=2;
  await expect.poll(()=>!!release).toBe(true);delay=false;release();
  await expect(spot.getByRole('status')).toContainText('Standard account mode');check(await onScreen(spot.getByRole('status')),'spot failure stays in the visible viewport');check(await spot.getByRole('status').evaluate(e=>e===document.activeElement),'spot failure receives accessible focus');check(await page.getByRole('status').count()===1,'one announcement, no duplicate global error');
+ await spot.getByRole('status').getByRole('link',{name:'Complete account setup',exact:true}).click();check(await page.getByRole('button',{name:'Review Standard account setup'}).evaluate(e=>e===document.activeElement),'spot error links directly to the Standard setup control');
  await perp.getByRole('button',{name:'Review short hedge'}).scrollIntoViewIfNeeded();await perp.getByRole('button',{name:'Review short hedge'}).click();await expect(perp.getByRole('status')).toContainText('Standard account mode');check(await onScreen(perp.getByRole('status')),'hedge error is beside the clicked button and on screen');check(await spot.getByRole('status').count()===0,'old action message is cleared when another action starts');
- await perp.getByRole('button',{name:'Open funding & account setup'}).click();check(await page.locator('.live-funding-anchor').evaluate(e=>e===document.activeElement),'setup shortcut focuses funding controls');check(await onScreen(page.getByRole('heading',{name:'One wallet. Fund both sides.'})),'setup heading becomes visible');
+ const setupButton=page.getByRole('button',{name:'Review Standard account setup'}),preparedHash=await page.evaluate(()=>location.hash);
+ for(const source of[page.getByRole('note',{name:'Account setup required'}),spot.getByRole('status'),perp.getByRole('status')]){
+  if(await source.count()===0)continue;
+  await source.getByRole('link',{name:'Complete account setup',exact:true}).click();
+  check(await setupButton.evaluate(e=>e===document.activeElement),'inline setup link focuses the Standard setup control');
+  check(await onScreen(setupButton),'inline setup link scrolls the setup control into view');
+  check(await page.evaluate(()=>location.hash)===preparedHash,'setup navigation preserves the prepared wallet, budget and cap');
+ }
+ await perp.getByRole('button',{name:'Open funding & account setup'}).click();check(await setupButton.evaluate(e=>e===document.activeElement),'existing setup shortcut focuses the Standard setup control');check(await onScreen(setupButton),'Standard setup control becomes visible');
+ await expect(page.getByRole('region',{name:'Funding review'})).toHaveCount(0);check((await page.evaluate(()=>window.walletCalls)).every(m=>['eth_accounts','eth_requestAccounts','eth_chainId'].includes(m)),'setup links navigate without requesting a signature');
+ await page.setViewportSize({width:390,height:844});await perp.getByRole('status').getByRole('link',{name:'Complete account setup',exact:true}).click();check(await onScreen(setupButton),'inline setup link works on mobile');check(await setupButton.evaluate(e=>e===document.activeElement),'mobile setup link moves keyboard focus');await page.setViewportSize({width:1280,height:812});
  standard=true;await perp.getByRole('button',{name:'Review short hedge'}).click();await expect(perp.getByRole('status')).toContainText('No spot holdings to hedge');check(await page.locator('.live-review').count()===0,'zero holdings do not ask for an unnecessary leverage authorization');
  await spot.getByRole('button',{name:'Review spot purchase'}).click();await expect(spot.getByRole('status')).toContainText('Insufficient available spot balance');check(await onScreen(spot.getByRole('status')),'insufficient balance is visible by the spot button');
  await page.evaluate(()=>window.rejectWalletCheck=true);await spot.getByRole('button',{name:'Review spot purchase'}).click();await expect(spot.getByRole('status')).toContainText('Unlock your wallet');check(await onScreen(spot.getByRole('status')),'wallet failure is visible rather than appearing above the funding panel');
