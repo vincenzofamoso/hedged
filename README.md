@@ -1,6 +1,6 @@
 # HEDGED
 
-[Website](https://hedged.cash/) · [Source code](https://github.com/vincenzofamoso/hedged) · [MIT license](LICENSE)
+[Website](https://hedged.cash/) · [Documentation](https://hedged.cash/docs/) · [Source code](https://github.com/vincenzofamoso/hedged) · [MIT license](LICENSE)
 
 HyperCore crypto spot + Elysium equity spot + matching Hyperliquid perpetual research and wallet trading, with live funding, hedge scenarios and execution reviews.
 
@@ -35,6 +35,7 @@ Research needs no wallet. Live trading requires an injected EVM wallet, funded E
 - Dark violet-and-black workspace with top navigation and responsive strategy controls.
 - Cost-aware planner, size precision, both-side book depth, spot-liquidity caps and margin stress estimates.
 - Responsive market, live trading, scanner and methodology views.
+- Detailed Markdown handbook at `/docs/` with 18 guides, search, page/section links, light/dark themes and raw Markdown exports.
 
 See [architecture and limitations](docs/architecture.md) and [design reference](docs/design.md).
 

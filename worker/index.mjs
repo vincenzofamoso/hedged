@@ -1,6 +1,8 @@
 import assets from '../build/assets.mjs';
 import {api} from '../src/data.mjs';
+import {documentationResponse} from '../src/docs-routes.mjs';
 export default {async fetch(request){
+ const docs=documentationResponse(request,assets);if(docs)return docs;
  const u=new URL(request.url);const res=await api(request);if(res)return res;
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
  const entry=assets[u.pathname]??(u.pathname==='/'?assets['/index.html']:null);

@@ -3,7 +3,7 @@ import {readFile,readdir,mkdir,writeFile,copyFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 await mkdir('build',{recursive:true});
 const assets={};
-async function walk(dir){for(const ent of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,ent.name);if(ent.isDirectory())await walk(p);else{const ext=path.extname(p);const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'}[ext];if(!type)throw Error(`Unsupported embedded asset ${p}`);assets['/'+path.relative('build/client',p)]={body:await readFile(p,['.png','.webp'].includes(ext)?'base64':'utf8'),type,binary:['.png','.webp'].includes(ext)};}}}
+async function walk(dir){for(const ent of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,ent.name);if(ent.isDirectory())await walk(p);else{const ext=path.extname(p);const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.md':'text/markdown','.json':'application/json','.txt':'text/plain'}[ext];if(!type)throw Error(`Unsupported embedded asset ${p}`);assets['/'+path.relative('build/client',p)]={body:await readFile(p,['.png','.webp'].includes(ext)?'base64':'utf8'),type,binary:['.png','.webp'].includes(ext)};}}}
 await walk('build/client');
 await writeFile('build/assets.mjs',`export default ${JSON.stringify(assets)};`);
 await rm('dist',{recursive:true,force:true});await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursive:true});
