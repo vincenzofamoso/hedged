@@ -1,4 +1,5 @@
 import {assertFundingCap} from './signing-request.mjs';
+import {assertSetupAccount} from './funding-progress.mjs';
 import {createWalletClient,custom,formatUnits,parseUnits,keccak256} from 'viem';
 import {ExchangeClient,HttpTransport} from '@nktkas/hyperliquid';
 import {rpc,getLive,assertWallet,record,ledger} from './live-wallet.mjs';
@@ -55,21 +56,22 @@ export function transferParams(address,source,destination,amount){
  if(!['perps','spot','xyz'].includes(source)||!['perps','spot','xyz'].includes(destination)||source===destination||!/^\d+(\.\d{1,6})?$/.test(amount)||!(Number(amount)>0))throw Error('Invalid USDC allocation');
  return {destination:address,sourceDex:source==='perps'?'':source,destinationDex:destination==='perps'?'':destination,token:'USDC:0x6d1e7cde53ba9467b783cb7c530ce054',amount,fromSubAccount:''};
 }
+function operationError(error){let cause=error;for(let i=0;cause&&i<8;i++,cause=cause.cause)if(cause.code===4001||cause.name==='UserRejectedRequestError')return 'User rejected signature';return error.shortMessage||error.message||'Wallet request rejected';}
 export async function transferFunding(provider,r,asset){
  await guard(provider,r);const setup=r.source==='setup',params=setup?null:transferParams(r.address,r.source,r.destination,r.amount),b=await getLive('live/funding-balances',{address:r.address});
- if(setup?b.mode!=='default':b.mode!=='disabled')throw Error('Use Hyperliquid Standard account mode; only new default accounts can be configured here');
+ if(setup)assertSetupAccount(b,r.fromMode);else if(b.mode!=='disabled')throw Error('Use Hyperliquid Standard account mode before allocating USDC');
  if(b.hasExposure)throw Error('Close positions and cancel orders before reallocating collateral');
  if(!setup&&Number(b[r.source])+0.0000001<Number(r.amount))throw Error('Insufficient available USDC for this transfer');
  await guard(provider,r);
  let broadcast=false;const entry={id:crypto.randomUUID(),kind:'transfer',asset,address:r.address,step:`${r.source} to ${r.destination}`,source:r.source,destination:r.destination,amount:r.amount,at:Date.now(),state:'signing'};record(entry);
  const raw=new HttpTransport({timeout:20000});
  const wallet=createWalletClient({account:r.address,transport:custom(provider,{retryCount:0})});
- const transport={isTestnet:false,async request(endpoint,payload,signal){await guard(provider,r);const fresh=await getLive('live/funding-balances',{address:r.address});if(fresh.hasExposure||(!setup&&(fresh.mode!=='disabled'||Number(fresh[r.source])<Number(r.amount)))||(setup&&fresh.mode!=='default'))throw Error('Account changed while signing. Review again.');broadcast=true;record({...entry,state:'pending',nonce:payload.nonce});return raw.request(endpoint,payload,signal);}};
+ const transport={isTestnet:false,async request(endpoint,payload,signal){await guard(provider,r);const fresh=await getLive('live/funding-balances',{address:r.address});if(setup)assertSetupAccount(fresh,r.fromMode);if(fresh.hasExposure||(!setup&&(fresh.mode!=='disabled'||Number(fresh[r.source])<Number(r.amount))))throw Error('Account changed while signing. Review again.');broadcast=true;record({...entry,state:'pending',nonce:payload.nonce});return raw.request(endpoint,payload,signal);}};
  const checked={...wallet,async signTypedData(args){await guard(provider,r);return wallet.signTypedData(args);}};
  try{const ex=new ExchangeClient({transport,wallet:checked});
-  if(setup)await ex.userSetAbstraction({user:r.address,abstraction:'disabled'});else await ex.sendAsset(params);
-  return record({...entry,state:'confirmed',message:'Hyperliquid confirmed the USDC transfer. Refresh balances before trading.'});
- }catch(e){return record({...entry,state:!broadcast||e.name==='ApiRequestError'?'rejected':'unknown',message:!broadcast||e.name==='ApiRequestError'?'Transfer rejected; no confirmed movement.':'Transfer response uncertain. Do not repeat; verify the transfer in Hyperliquid account history.'});}
+  if(setup){await ex.userSetAbstraction({user:r.address,abstraction:'disabled'});const verified=await getLive('live/funding-balances',{address:r.address});if(verified.mode!=='disabled')throw Error('Standard mode confirmation is pending. Refresh and reconcile before trying again.');}else await ex.sendAsset(params);
+  return record({...entry,state:'confirmed',message:setup?'Standard mode verified. No trade was placed. Next, review your USDC allocation.':'Hyperliquid confirmed the USDC transfer. Refresh balances before trading.'});
+ }catch(e){return record({...entry,state:!broadcast||e.name==='ApiRequestError'?'rejected':'unknown',message:!broadcast||e.name==='ApiRequestError'?`${setup?'Account setup':'USDC allocation'} rejected: ${operationError(e)}. No confirmed change.`:'Response uncertain. Do not repeat; verify the operation in Hyperliquid account history.'});}
 }
 
 export async function reconcileTransfer(entry,hash){
