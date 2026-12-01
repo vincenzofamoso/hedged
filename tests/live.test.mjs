@@ -1,9 +1,15 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {decodeFunctionData,decodeAbiParameters,parseAbiParameters} from 'viem';
-import {poolKey,POOLS,units,slipBps,perpAssetId,hedgeSize,orderFor,orderOutcome,assertReview,swapCall,routerAbi,keyType,CONTRACTS} from '../src/live-core.mjs';
+import {poolKey,POOLS,units,slipBps,perpAssetId,hedgeSize,orderFor,orderOutcome,assertReview,assertSpotRoundTrip,swapCall,routerAbi,keyType,CONTRACTS} from '../src/live-core.mjs';
 import {liveApi} from '../src/live-data.mjs';
 const book=()=>({time:Date.now(),levels:[[{px:'148.19',sz:'100'}],[{px:'148.21',sz:'100'}]]});const base=()=>({asset:110002,szDecimals:3,book:book(),size:'.100',slippage:50,cloid:'0x'+'a'.repeat(32)});
 test('live registry verifies pool IDs and excludes index proxies',()=>{for(const id of ['NVDA','MU'])assert.ok(poolKey(id).hooks===POOLS[id].hook);assert.throws(()=>poolKey('SPY'));assert.throws(()=>poolKey('http://evil'));});
 test('exact input parsing does not round over the user amount or accept scientific notation',()=>{assert.equal(units('1.000001',6),1000001n);for(const n of ['1.0000001','1e2','-1','0','NaN','',true])assert.throws(()=>units(n,6));assert.equal(slipBps('50'),50);for(const n of [0,9,101,NaN,null])assert.throws(()=>slipBps(n));});
+test('round-trip protection retains exact-input stock checks and rejects missing or invalid quotes',()=>{
+ assert.doesNotThrow(()=>assertSpotRoundTrip({roundTripReference:'10.45'},'11'));
+ assert.throws(()=>assertSpotRoundTrip({roundTripReference:'10.44'},'11'),/loses over 5%/);
+ for(const roundTripReference of [null,undefined,'',0,-1,'NaN',Infinity])assert.throws(()=>assertSpotRoundTrip({roundTripReference},'11'),/quote unavailable/);
+ for(const maxSpend of [null,undefined,'',0,-1,'NaN',Infinity,12])assert.throws(()=>assertSpotRoundTrip({kind:'core-spot',maxSpend,roundTripReference:'10.2'},'11'),/quote unavailable/);
+});
 test('HIP-3 IDs come from dex and exact market indices',()=>{assert.equal(perpAssetId([null,{name:'xyz'}],{universe:[{name:'xyz:MU'},{name:'xyz:NVDA'}]},'xyz:NVDA'),110001);assert.throws(()=>perpAssetId([{name:'xyz'}],{universe:[{name:'xyz:NVDA'}]},'xyz:NVDA'));assert.throws(()=>perpAssetId([null,{name:'xyz'}],{universe:[{name:'xyz:NVDA',isDelisted:true}]},'xyz:NVDA'));});
 test('short sizing truncates at lot precision and never uses a rounded-up exposure',()=>{assert.equal(hedgeSize('0.1342773836',1.0017011968,3),'0.134');assert.throws(()=>hedgeSize('0.00001',1,3));assert.throws(()=>hedgeSize('0.000999999999999999',1,3));assert.equal(hedgeSize('0.2',1,3,'0.1'),'0.1');});
 test('IOC limit rounding stays inside approved slippage, close is reduce-only',()=>{const sell=orderFor(base());assert.ok(Number(sell.p)>=148.19*.995);assert.equal(sell.r,false);assert.equal(sell.b,false);assert.equal(sell.t.limit.tif,'Ioc');const buy=orderFor({...base(),close:true});assert.ok(Number(buy.p)<=148.21*1.005);assert.equal(buy.r,true);assert.equal(buy.b,true);});

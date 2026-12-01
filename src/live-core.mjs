@@ -14,6 +14,13 @@ export function liveAsset(id){const a=ASSETS.find(x=>x.id===id&&['equity','crypt
 export function poolKey(id){const a=liveAsset(id),p=POOLS[id];if(!p)throw Error('This asset uses HyperCore spot');const c=[a.address,USDC].sort((a,b)=>BigInt(a)<BigInt(b)?-1:1);const key={currency0:c[0],currency1:c[1],fee:8388608,tickSpacing:50,hooks:p.hook};if(keccak256(encodeAbiParameters(parseAbiParameters(keyType),[key]))!==p.id)throw Error('Pool identity mismatch');return key;}
 export function units(value,decimals){if(!/^\d+(\.\d+)?$/.test(String(value))||String(value).split('.')[1]?.length>decimals)throw Error(`Enter a positive amount with at most ${decimals} decimals`);const n=parseUnits(String(value),decimals);if(n<=0n||n>=2n**128n)throw Error('Amount is outside supported bounds');return n;}
 export function slipBps(v){const n=Number(v);if(!Number.isInteger(n)||n<10||n>100)throw Error('Slippage must be 10–100 basis points');return n;}
+export function assertSpotRoundTrip(q,amount){
+ // HyperCore buys round down to whole lots. Cash left outside the order is
+ // retained, so measure the loss against its maximum spend, including fees.
+ const budget=Number(amount),spend=q.kind==='core-spot'?Number(q.maxSpend):budget,proceeds=Number(q.roundTripReference);
+ if(!(Number.isFinite(budget)&&budget>0&&Number.isFinite(spend)&&spend>0&&spend<=budget+1e-10&&Number.isFinite(proceeds)&&proceeds>0))throw Error('Spot round-trip quote unavailable. Request a fresh quote.');
+ if(proceeds<spend*.95)throw Error('The spot round-trip quote loses over 5% before hedge costs. Reduce the amount.');
+}
 export function swapCall(q){const a=liveAsset(q.asset),key=poolKey(a.id),buy=q.side==='buy';if(!['buy','sell'].includes(q.side))throw Error('Invalid swap side');const amount=BigInt(q.amountIn),min=BigInt(q.minOut);if(amount<=0n||min<=0n||amount>=2n**128n||min>=2n**128n)throw Error('Invalid swap bounds');const input=buy?USDC:a.address,output=buy?a.address:USDC;
  const params=[encodeAbiParameters(parseAbiParameters(`(${keyType} poolKey,bool zeroForOne,uint128 amountIn,uint128 amountOutMinimum,uint256 minHopPriceX36,bytes hookData)`),[{poolKey:key,zeroForOne:input.toLowerCase()===key.currency0.toLowerCase(),amountIn:amount,amountOutMinimum:min,minHopPriceX36:min*10n**36n/amount,hookData:'0x'}]),encodeAbiParameters(parseAbiParameters('address,uint256'),[input,amount]),encodeAbiParameters(parseAbiParameters('address,uint256'),[output,min])];
  return {to:CONTRACTS.router,data:encodeFunctionData({abi:routerAbi,functionName:'execute',args:['0x10',[encodeAbiParameters(parseAbiParameters('bytes,bytes[]'),['0x060c0f',params])],BigInt(q.deadline)]}),value:0n};}

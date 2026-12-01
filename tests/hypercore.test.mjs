@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {CRYPTO_ASSETS} from '../src/registry.mjs';
 import {verifyCore,CORE_USDC,coreReference,coreOrder,coreBalance,standardAccount,validateCoreOrder} from '../src/hypercore.mjs';
-import {hedgeSize,perpAssetId,orderFor} from '../src/live-core.mjs';
+import {hedgeSize,perpAssetId,orderFor,assertSpotRoundTrip} from '../src/live-core.mjs';
 import {plan,validatePortfolio,markPosition} from '../src/math.mjs';
 import {scanMarkets} from '../src/scanner.mjs';
 const a=CRYPTO_ASSETS.find(a=>a.id==='BTC'),cloid='0x'+'1'.repeat(32);
@@ -10,6 +10,15 @@ const book=()=>({coin:a.spotCoin,time:Date.now(),levels:[[{px:'59999',sz:'10'}],
 test('15 crypto identities are unique, pinned and reject symbol collisions or quote substitution',()=>{assert.equal(CRYPTO_ASSETS.length,15);assert.equal(new Set(CRYPTO_ASSETS.map(a=>a.tokenId)).size,15);assert(verifyCore(a,meta()));for(const mutate of [m=>m.tokens[1].tokenId='0xwrong',m=>m.tokens[1].szDecimals=3,m=>m.tokens[0].tokenId='0xwrong',m=>m.universe[0].tokens.reverse(),m=>m.universe[0].name='@fake']){const m=meta();mutate(m);assert.throws(()=>verifyCore(a,m),/identity/);}});
 test('native perp asset zero and native spot assets cannot be confused',()=>{assert.equal(perpAssetId([],{universe:[{name:'BTC'}]},'BTC'),0);const q=coreOrder(a,book(),{side:'buy',value:'100',slippage:50,cloid});assert.equal(q.order.a,10142);assert.equal(orderFor({asset:0,szDecimals:5,book:book(),size:'.001',cloid}).a,0);assert.throws(()=>orderFor({asset:10142,szDecimals:5,book:book(),size:'.001',cloid}));});
 test('spot buy worst-case value plus fee reserve never exceeds the exact USDC budget',()=>{for(const value of ['20','100','999.123456','10000']){const q=coreOrder(a,book(),{side:'buy',value,slippage:50,cloid});assert(q.maxSpend<=Number(value));assert(q.order.b&&!q.order.r);assert.equal(q.order.t.limit.tif,'Ioc');assert(Number(q.order.p)<=60001*1.005);assert(q.roundTripReference>Number(value)*.95);assert(Number(q.order.s)>0);}});
+test('small BTC round trips exclude unspent cash while still rejecting excessive trading losses',()=>{
+ const b=book();b.levels[0][0].px='60721';b.levels[1][0].px='60723';
+ const q=coreOrder(a,b,{side:'buy',value:'11',slippage:50,cloid});
+ assert.equal(q.order.s,'0.00017');assert(q.maxSpend<10.5);assert(Number(q.roundTripReference)<11*.95);
+ assert.doesNotThrow(()=>assertSpotRoundTrip(q,'11'));
+ b.levels[0][0].px='57000';const wide=coreOrder(a,b,{side:'buy',value:'11',slippage:50,cloid});
+ assert.throws(()=>assertSpotRoundTrip(wide,'11'),/loses over 5%/);
+ assert.throws(()=>coreOrder(a,b,{side:'buy',value:'10',slippage:50,cloid}),/venue minimum/);
+});
 test('sell truncates balances to lot precision and rejects thin, stale, crossed or wrong books',()=>{const q=coreOrder(a,book(),{side:'sell',value:'0.0012399999',slippage:50,cloid});assert.equal(q.order.s,'0.00123');assert(!q.order.b);for(const mutate of [b=>b.time-=20000,b=>b.coin='@wrong',b=>b.levels[1]=[],b=>b.levels[0][0].px='61000',b=>b.levels[1][0].sz='0.00001']){const b=book();mutate(b);assert.throws(()=>coreOrder(a,b,{side:'buy',value:'100',slippage:50,cloid}));}assert.throws(()=>coreOrder(a,book(),{side:'buy',value:'1e2',cloid}));assert.throws(()=>coreOrder(a,book(),{side:'buy',value:'1',cloid}));});
 test('order confirmation rechecks depth inside the original limit and exact market',()=>{const q=coreOrder(a,book(),{side:'buy',value:'100',cloid});validateCoreOrder(a,book(),q.order);const b=book();b.levels[1][0].px='61000';assert.throws(()=>validateCoreOrder(a,b,q.order));assert.throws(()=>validateCoreOrder(a,book(),{...q.order,a:10000}));});
 test('available balances exclude holds and shared collateral accounts fail closed',()=>{assert.equal(coreBalance({balances:[{token:197,total:'1.123456789',hold:'0.1'}]},197,10),'1.023456789');assert.equal(coreBalance({balances:[]},197,10),'0');assert.throws(()=>coreBalance({balances:[{token:197,total:'1',hold:'2'}]},197,10));assert.throws(()=>coreBalance({},197,10));standardAccount('disabled');assert.throws(()=>standardAccount('default'),/Complete account setup on Hyperliquid/);for(const mode of ['unifiedAccount','portfolioMargin',null,'unknown'])assert.throws(()=>standardAccount(mode));});
