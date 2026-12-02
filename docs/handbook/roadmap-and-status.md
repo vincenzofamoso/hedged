@@ -16,11 +16,11 @@ This page distinguishes the implemented manual product from planned holder and a
 
 An implemented route still requires current identity, liquidity, fee, collateral and minimum-size checks. Tests using intercepted wallet or venue responses are simulations. They do not establish that every supported market has completed a funded production round trip.
 
-## Known manual sizing limitation
+## Fee-aware entry checks
 
-The small-BTC test exposed a gross-versus-net sizing edge case. An entry precheck can evaluate the quoted gross spot amount while the fee is later deducted from the acquired token. The credited quantity can then round to a short below the $10 opening minimum.
+The small-BTC test exposed a gross-versus-net sizing edge case. The entry precheck now subtracts the conservative 1% fee reserve and checks the resulting rounded short before allowing a purchase review. Previously, it could evaluate the gross spot amount while the fee was later deducted from the acquired token. The credited quantity can then round to a short below the $10 opening minimum.
 
-The Positions page correctly reflects the resulting spot-only account state. Fixing the precheck requires fee-adjusted sizing and regression coverage in the trading path. This documentation implementation does not silently change trading behavior or execute a recovery trade.
+The Positions page correctly reflects the resulting spot-only account state. The fee-aware correction includes regression coverage for entry review, refreshed checks before signing, and short sizing from actual credited balances. It does not execute recovery trades or guarantee a full fill.
 
 Read [Fees, minimums & sizing](fees-and-minimums.md) before testing close to a venue boundary.
 

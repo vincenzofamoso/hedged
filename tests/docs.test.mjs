@@ -11,7 +11,7 @@ test('all handbook pages have rendered routes, raw Markdown, a searchable index 
   assert.equal((assets[path].body.match(/<h1\b/g)||[]).length,1);assert(assets[path].body.includes('aria-current="page"'));assert(assets[path].body.includes('https://hedged.cash/docs/'+(page.slug?page.slug+'/':'')));
  }
  assert(words>6000,'handbook provides detailed content rather than navigation-only stubs');
- const index=JSON.parse(assets['/docs/search-index.json'].body);assert.equal(index.length,18);assert(index.find(r=>r.slug==='troubleshooting').body.includes('gross-versus-net'));
+ const index=JSON.parse(assets['/docs/search-index.json'].body);assert.equal(index.length,18);assert(index.find(r=>r.slug==='troubleshooting').body.includes('entry precheck now reserves 1%'));
  assert(assets['/docs/llms-full.txt'].body.includes('# Open a hedge'));assert(assets['/docs/llms.txt'].body.includes('/docs/markdown/positions.md'));
 });
 test('documentation routes preserve query strings, support direct refresh and HEAD, and reject unknown paths or writes',async()=>{

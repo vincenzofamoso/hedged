@@ -38,7 +38,7 @@ If a short order was rejected, partially filled or remains unknown, inspect Live
 
 A fee charged in the acquired token can reduce the credited balance below the next perpetual lot. Rounding down the available exposure can then produce a short worth less than $10.
 
-The current manual entry precheck has a known edge case around this gross-versus-net quantity. Repeating leverage setup will not change the token balance or lot boundary. Do not override the minimum or assume extra spot can be bought below the venue's own minimum.
+The entry precheck now reserves 1% of the full-fill spot quantity for fees before checking short precision and the opening minimum. It blocks an undersized review and shows an estimated budget at the current quote. Partial fills and subsequent market movement can still create a smaller holding. Repeating leverage setup will not change the token balance or lot boundary. Do not override the minimum or assume extra spot can be bought below the venue's own minimum.
 
 Inspect the [worked fee example](fees-and-minimums.md#fees-can-change-the-hedge-lot), current balances, liquidity and possible exit before choosing a new transaction. This documentation release does not automatically resize or recover the position.
 

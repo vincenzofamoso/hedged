@@ -42,7 +42,7 @@ Rounded to a 0.00001 BTC lot:  0.0001600000 BTC
 
 At a hypothetical BTC price of $60,000, that rounded short is $9.60 and cannot meet the $10 opening minimum. The account may have enough collateral, but the exposure-supported short is still too small.
 
-> Known limitation: the manual entry precheck can use the quoted gross spot quantity before a base-asset fee is deducted. A minimum-sized spot buy can therefore pass review while its actual credited quantity cannot support the minimum short. A fee-aware precheck correction is still required. This documentation release does not change trading sizing.
+> The entry precheck now deducts the conservative 1% spot fee reserve before rounding the projected holding into short lots. It includes existing available spot and subtracts an existing short. If that size is below the opening minimum, the review is blocked with an estimated minimum spot budget at the current quote. The check runs again before execution and after wallet authorization. Partial IOC fills and changing prices can still leave a holding too small to hedge; the actual short always uses refreshed credited balances.
 
 Do not assume that increasing an input from 10 to 11 USDC always resolves the issue. The exact price, spot precision, perpetual precision and fee all affect the boundary. HEDGED does not automatically buy extra spot or round the short above the supported holding to recover from this case.
 
