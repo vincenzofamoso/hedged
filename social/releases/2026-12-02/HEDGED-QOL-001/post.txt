@@ -1,0 +1,7 @@
+A spot buy should be checked against the short it can actually support.
+
+HEDGED now reserves for spot fees and applies short-size rounding before purchase review. An undersized hedge is blocked with an estimated budget at the current quote.
+
+Partial fills still need a fresh balance check.
+
+https://hedged.cash/

@@ -1,0 +1,17 @@
+{
+  "contentId": "HEDGED-QOL-001",
+  "projectType": "utility",
+  "tweetType": "update",
+  "copy": "A spot buy should be checked against the short it can actually support.\n\nHEDGED now reserves for spot fees and applies short-size rounding before purchase review. An undersized hedge is blocked with an estimated budget at the current quote.\n\nPartial fills still need a fresh balance check.\n\nhttps://hedged.cash/",
+  "imageSha256": "e81fb597354074168ab0d6f4c58dbf9b6c3689751989ab24c3e9c6f9ee41a057",
+  "imageDimensions": [
+    1536,
+    1024
+  ],
+  "imageMode": "RGB",
+  "imageMethod": "built-in imagegen",
+  "releaseOrder": 1,
+  "image": "image.png",
+  "website": "https://hedged.cash/",
+  "releaseCommit": "e7417cbfc36a2b38416ff7c769118485ec867d4a"
+}
