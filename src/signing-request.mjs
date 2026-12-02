@@ -1,6 +1,6 @@
 import {isAddress} from 'viem';
 import {MATCHED_ASSETS} from './registry.mjs';
-import {fundingAmount} from './funding-core.mjs';
+import {fundingAmount} from './funding-amount.mjs';
 // URL fragments stay in the browser. Links contain review preferences, never
 // calldata, approvals or permission to connect, sign or submit automatically.
 export function signingRequest(hash=''){

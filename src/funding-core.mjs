@@ -1,3 +1,4 @@
+import {fundingAmount} from './funding-amount.mjs';
 import {isAddress,parseUnits,formatUnits,decodeFunctionData,parseAbi} from 'viem';
 import {USDC} from './registry.mjs';
 export const NATIVE='0x0000000000000000000000000000000000000000';
@@ -7,7 +8,7 @@ const DEPOSITORY='0x4cd00e387622c35bddb9b4c962c136462338bc31',SWAPPER='0x0000000
 const abi=parseAbi(['function multicall((address target,bool allowFailure,uint256 value,bytes callData)[] calls,address refundTo,address nftRecipient,bytes metadata)','function cleanupErc20s(address[] tokens,address[] recipients,uint256[] amounts,bytes metadata)','function cleanupErc20sViaCall(address[] tokens,address[] tos,bytes[] datas,uint256[] amounts)','function cleanupNative(uint256 amount,address recipient,bytes metadata)']);
 const eq=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.toLowerCase()===b.toLowerCase();
 const check=(v,m)=>{if(!v)throw Error(m);};
-export function fundingAmount(value){check(/^\d{1,8}(\.\d{1,18})?$/.test(String(value)),'Enter a HYPE amount with up to 18 decimals');const n=parseUnits(String(value),18);check(n>0n&&n<=100000n*10n**18n,'HYPE amount is out of range');return n;}
+export {fundingAmount} from './funding-amount.mjs';
 export function validateFundingQuote(q,{address,amount,destination},now=Date.now()){
  check(isAddress(address)&&['elysium','hyperliquid'].includes(destination),'Invalid funding destination');
  const chain=destination==='elysium'?99901:1337,token=chain===99901?USDC:CORE_USDC,d=q.details;

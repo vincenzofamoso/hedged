@@ -32,7 +32,7 @@ Research needs no wallet. Live trading requires an injected EVM wallet, funded E
 - Persistent hourly funding archive with up to 365 days of backfill, custom UTC windows, cost-adjusted constant-notional funding estimates and CSV export.
 - Interactive 24-hour / seven-day funding chart and heatmap with keyboard hour inspection and explicit missing observations.
 - Capital-allocation ring, funding scenario comparison and reconciled cost breakdown.
-- Dark violet-and-black workspace with top navigation and responsive strategy controls.
+- Dark violet-and-black workspace with top navigation and responsive strategy controls. Secondary views load on demand, with download recovery and a shared wallet session.
 - Cost-aware planner, size precision, both-side book depth, spot-liquidity caps and margin stress estimates.
 - Responsive market, live trading, scanner and methodology views. Page and market fragment URLs survive reloads, support browser Back/Forward and can be shared without wallet permissions.
 - Detailed Markdown handbook at `/docs/` with 18 guides, search, page/section links, light/dark themes and raw Markdown exports.
