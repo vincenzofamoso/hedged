@@ -1,6 +1,6 @@
 import PositionsDesk from './PositionsDesk.jsx';
 import {WalletSession} from './wallet-session.jsx';
-import {signingRequest} from './signing-request.mjs';
+import {useNavigation} from './use-navigation.jsx';
 import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Activity,ChartNoAxesCombined,BookOpen,RefreshCw,X,Info,ChevronDown,ShieldCheck,AlertTriangle} from 'lucide-react';
@@ -22,9 +22,10 @@ const pct=(x,d=2)=>Number.isFinite(x)?`${x>=0?'+':''}${(x*100).toFixed(d)}%`:'�
 const qty=(x,d=5)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 async function get(path){const r=await fetch(`${import.meta.env.BASE_URL}${path.replace(/^\//,'')}`,{signal:AbortSignal.timeout(30000)});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
 
-const preparedFunding=signingRequest(location.hash);
 function App(){
- const [page,setPage]=useState(preparedFunding?'live':location.hash==='#positions'?'positions':'markets'),[selected,setSelected]=useState(preparedFunding?.asset||'NVDA'),[marketData,setMarketData]=useState(null),[detail,setDetail]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[now,setNow]=useState(Date.now()),[notice,setNotice]=useState('');
+ const {route,navigate}=useNavigation(),page=route.page,selected=route.asset,preparedFunding=route.funding;
+ const setPage=page=>navigate(page),setSelected=asset=>navigate(page,asset);
+ const [marketData,setMarketData]=useState(null),[detail,setDetail]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[now,setNow]=useState(Date.now()),[notice,setNotice]=useState('');
  const [category,setCategory]=useState('all'),[search,setSearch]=useState('');
  const [inputs,setInputs]=useState({capital:100,allocation:40,days:7,spotFeeBps:30,perpFeeBps:5,slippageBps:50,gas:.2});const [stress,setStress]=useState(15);const req=useRef(0);
  const selectedRef=useRef(selected);selectedRef.current=selected;const pageRef=useRef(page);pageRef.current=page;
@@ -51,11 +52,11 @@ function App(){
  <details className="assumptions"><summary>Short-margin stress check <ChevronDown size={15}/></summary><p>The spot gain cannot automatically rescue collateral on another venue. This estimate is not a liquidation quote.</p><label className="allocation-head" htmlFor="stress">Stock-price rise <b>{stress}%</b></label><input id="stress" type="range" min="0" max="60" value={stress} onChange={e=>setStress(Number(e.target.value))}/><div className="stress-result">Estimated short equity <strong className={calc&&calc.margin-calc.notional*stress/100>0?'':'negative'}>{money(calc?calc.margin-calc.notional*stress/100:null)}</strong></div><small>Indicative upside room before maintenance: {qty(calc?.shockRoom,1)}%. Ignores path-dependent margin changes.</small></details>
  {calcError&&<p className="inline-warning" role="alert">{calcError}</p>}{!calc&&!calcError&&<p className="inline-warning">Waiting for verified market data.</p>}{calc?.warnings.length>0&&<div className="warnings">{calc.warnings.map(w=><p key={w}><AlertTriangle size={13}/>{w}</p>)}</div>}
  <button className="primary full" onClick={()=>setPage('live')}>Go to live trading</button><p className="button-note">Estimates only. Review live quotes before trading.</p></div></section></div></>}
- {page==='positions'&&<PositionsDesk onTrade={id=>{setSelected(id);setPage('live');}}/>}
- {page==='history'&&<FundingHistory initialAsset={selected}/>}
- {page==='live'&&<LiveDesk initialAsset={selected} signingRequest={preparedFunding}/>}
+ {page==='positions'&&<PositionsDesk onTrade={id=>navigate('live',id)}/>}
+ {page==='history'&&<FundingHistory initialAsset={selected} onAssetChange={setSelected}/>}
+ {page==='live'&&<LiveDesk initialAsset={selected} onAssetChange={setSelected} signingRequest={preparedFunding}/>}
  {page==='token'&&<EquicToken onScanner={()=>setPage('scanner')}/>}
- {page==='scanner'&&<OpportunityScanner costs={inputs} onInspect={(id,values)=>{setSelected(id);setInputs(values);setPage('markets');setNotice('');}}/>}
+ {page==='scanner'&&<OpportunityScanner costs={inputs} onInspect={(id,values)=>{navigate('markets',id);setInputs(values);setNotice('');}}/>}
  {page==='method'&&<div className="method-layout"><section className="panel method-intro"><div className="eyebrow">THE IDEA</div><h2>Own the asset.<br/>Hedge the direction.<br/><span>Measure the carry.</span></h2><p>Spot crypto or a tokenized stock is paired with a matching short perpetual. When funding is positive, the short receives payments. Both legs still carry basis, issuer, market and execution risk.</p><div className="formula">Spot P&L + short P&L<br/>+ funding − every cost</div><p>There is no guaranteed yield. Live trading uses separate wallet-signed spot trades and perpetual orders. A modeled profit is a research result, not proof that the same fills are available.</p></section><div className="method-sections">{[
  ['00','Crypto spot and perpetuals','Crypto pairs use pinned HyperCore token IDs, USDC spot-pair indices and native perpetual markets. Unit representations carry custody and redemption risks; matching a name alone is not sufficient. BONK uses 0.001 kBONK perpetual units per spot BONK. Both spot book sides must cover modeled fills inside the slippage allowance; the modeled size limit is 10% of the smaller observed side within 1% of the mid. Live crypto trading requires Standard account mode and separate spot USDC and perpetual margin. Unified and portfolio-margin accounts are not supported by this execution flow.'],
  ['01','Exact identity, imperfect markets','The registry maps wrapped NVDAx and MUx from HyperCore spot metadata through the Elysium canonical ERC-20 gateway, then checks deployed code. The wrapper multiplier converts token quantity into underlying share exposure. Perpetual sizes round down to venue precision. A bridge mapping is not a token audit or a guarantee of redemption. SPY / S&P 500 and QQQ / Nasdaq index pairs are research-only proxies and are excluded from live execution.'],
