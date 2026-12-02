@@ -1,0 +1,7 @@
+Your workspace should survive a refresh.
+
+HEDGED now keeps your page and selected market in the URL. Reload Positions, share a market, or use Back and Forward while keeping your place.
+
+Links open the view. Wallet actions still require your approval.
+
+https://hedged.cash/#positions

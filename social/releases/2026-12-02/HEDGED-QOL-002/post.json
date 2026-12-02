@@ -1,0 +1,17 @@
+{
+  "contentId": "HEDGED-QOL-002",
+  "projectType": "utility",
+  "tweetType": "update",
+  "copy": "Your workspace should survive a refresh.\n\nHEDGED now keeps your page and selected market in the URL. Reload Positions, share a market, or use Back and Forward while keeping your place.\n\nLinks open the view. Wallet actions still require your approval.\n\nhttps://hedged.cash/#positions",
+  "imageSha256": "5792296528521763066e9aa920caa9f238686aeb7bde9a8a7e8b8015f8eec9f4",
+  "imageDimensions": [
+    1536,
+    1024
+  ],
+  "imageMode": "RGB",
+  "imageMethod": "built-in imagegen",
+  "releaseOrder": 2,
+  "image": "image.png",
+  "website": "https://hedged.cash/",
+  "releaseCommit": "e7417cbfc36a2b38416ff7c769118485ec867d4a"
+}
