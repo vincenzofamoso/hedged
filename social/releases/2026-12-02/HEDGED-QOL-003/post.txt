@@ -1,0 +1,7 @@
+Less code before your first market view.
+
+The initial HEDGED JavaScript bundle is now 62% smaller, from 817 KB to 309 KB before compression. Trading, Positions, and history load when opened.
+
+The same workspace, with a lighter first download.
+
+https://hedged.cash/

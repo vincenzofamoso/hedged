@@ -1,0 +1,17 @@
+{
+  "contentId": "HEDGED-QOL-003",
+  "projectType": "utility",
+  "tweetType": "infra-tech",
+  "copy": "Less code before your first market view.\n\nThe initial HEDGED JavaScript bundle is now 62% smaller, from 817 KB to 309 KB before compression. Trading, Positions, and history load when opened.\n\nThe same workspace, with a lighter first download.\n\nhttps://hedged.cash/",
+  "imageSha256": "8972de5da4852b362faaae6d010d07959cd825e68761513ef163d63cc7bce0ce",
+  "imageDimensions": [
+    1536,
+    1024
+  ],
+  "imageMode": "RGB",
+  "imageMethod": "built-in imagegen",
+  "releaseOrder": 3,
+  "image": "image.png",
+  "website": "https://hedged.cash/",
+  "releaseCommit": "e7417cbfc36a2b38416ff7c769118485ec867d4a"
+}
